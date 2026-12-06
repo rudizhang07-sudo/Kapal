@@ -1875,10 +1875,25 @@ function xlsBytes(sheets) {
   sheets.forEach(function (sh, i) { files.push({ n: 'xl/worksheets/sheet' + (i + 1) + '.xml', d: xlsSheetXml(sh.rows) }); });
   return zipBytes(files);
 }
+/* Nama file export seragam: Jenis_yyyymmdd-hhmm (contoh Gaji_ABK_20261205-2339). */
+var JENIS_FILE = [
+  [/^PinjamanABK_Berhenti/, 'Pinjaman_ABK_Berhenti'], [/^PinjamanABK_/, 'Pinjaman_ABK'], [/^EstimasiHasil/, 'Estimasi_Hasil'],
+  [/^GajiABK/, 'Gaji_ABK'], [/^Rekap_Laba_Rugi/, 'Rekap_Laba_Rugi'], [/^LabaRugi_/, 'Laba_Rugi'],
+  [/^SaldoKas/, 'Saldo_Kas'], [/^Laporan_/, 'Laporan_Gaji']
+];
+function stempelFile() {
+  var d = new Date(), p = function (n) { return ('0' + n).slice(-2); };
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+}
+function judulFile(nama, ext) {
+  var n = String(nama).replace(/\.(pdf|xlsx)$/i, ''), j = n.replace(/\s+/g, '_');
+  for (var i = 0; i < JENIS_FILE.length; i++) if (JENIS_FILE[i][0].test(n)) { j = JENIS_FILE[i][1]; break; }
+  return j + '_' + stempelFile() + ext;
+}
 function xlsUnduh(nama, sheets) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([xlsBytes(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-  a.download = nama.replace(/\.pdf$/i, '') + '.xlsx';
+  a.download = judulFile(nama, '.xlsx');
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
 }
@@ -2256,7 +2271,7 @@ function eksporXlsEs() {
 function unduh(nama, hal) {
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([buatPdf(hal)], { type: 'application/pdf' }));
-  a.download = nama;
+  a.download = judulFile(nama, '.pdf');
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
 }
@@ -2323,7 +2338,7 @@ function ekspor() {
   if (!hal.length) return;
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([buatPdf(hal)], { type: 'application/pdf' }));
-  a.download = namaFile('Laporan_', hal);
+  a.download = judulFile(namaFile('Laporan_', hal), '.pdf');
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
 }
