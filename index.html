@@ -159,6 +159,15 @@ table.rk tr.tt td{font-weight:bold;border-top:1px solid var(--ink);border-bottom
 #kelolaPanel button.gelap{background:#111827;border-color:#111827;color:#fff;border-radius:12px;padding:10px 20px}
 #kelolaPanel .kcek span{display:flex;flex-wrap:wrap;gap:6px 18px}
 #kelolaPanel .kcek label{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:400}
+#resetPop{position:fixed;inset:0;z-index:70;background:rgba(17,24,39,.5);display:flex;align-items:center;justify-content:center;padding:16px;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2937}
+#resetPop[hidden]{display:none}
+#resetPop .rbox{background:#fff;border-radius:14px;width:100%;max-width:340px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#resetPop .rjudul{font-size:15px;margin-bottom:10px}
+#resetPop input{width:100%;box-sizing:border-box;font:inherit;font-size:14px;padding:9px 11px;border:2px solid #1f2937;border-radius:10px}
+#resetPop .kmsg{min-height:16px;margin:6px 0 0;font-size:12.5px;color:#b42318}
+#resetPop .rtombol{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+#resetPop button{font:600 14px system-ui,"Segoe UI",Roboto,Arial,sans-serif;padding:7px 18px;border:1px solid #d5dbe8;border-radius:10px;background:#fff;color:#1f2937;cursor:pointer}
+#resetPop button.ok{background:#1d4e7e;border-color:#1d4e7e;color:#fff}
 #kelolaPanel .kcat{margin:6px 0 0;font-size:12.5px;color:#666}
 </style>
 </head>
@@ -260,6 +269,14 @@ table.rk tr.tt td{font-weight:bold;border-top:1px solid var(--ink);border-bottom
     <p class="kmsg" id="kuPesan" role="status"></p>
     <h3 id="kuJumlah">User terdaftar (0)</h3>
     <div class="kwrap"><table class="ktbl"><thead><tr><th>No</th><th>Username</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th>Akses</th><th>Aksi</th></tr></thead><tbody id="kuIsi"></tbody></table></div>
+  </div>
+</div>
+<div id="resetPop" hidden role="dialog" aria-modal="true" aria-label="Reset password">
+  <div class="rbox">
+    <div class="rjudul"><b>Reset password</b> &mdash; <span id="rpNama"></span></div>
+    <input type="text" id="rpSandi" maxlength="100" autocomplete="new-password" placeholder="Password baru (min. 6 karakter)">
+    <p class="kmsg" id="rpPesan" role="status"></p>
+    <div class="rtombol"><button type="button" id="rpBatal">Batal</button><button type="button" id="rpOk" class="ok">OK</button></div>
   </div>
 </div>
 <script>
@@ -1533,7 +1550,7 @@ function cekIzin() {
 }
 function keluar() {
   peran = null; namaMasuk = ''; kapalBoleh = null; kapalSet = null; bolehPinj = false;
-  userServer = null; hashUser = ''; menuBoleh = null; bolehExport = true; adalahAdmin = false; kapalSet = null; el('kelolaPanel').hidden = true;
+  userServer = null; hashUser = ''; menuBoleh = null; bolehExport = true; adalahAdmin = false; kapalSet = null; el('kelolaPanel').hidden = true; el('resetPop').hidden = true;
   clearInterval(timer); clearInterval(timerIzin);
   el('app').hidden = true; el('login').hidden = false;
   el('nama').value = ''; el('sandi').value = ''; el('galat').textContent = '';
@@ -2603,10 +2620,17 @@ function statusKu(u) {
   var baru = u.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
   apiAdmin({ action: 'status', u: kunciUser(u.user), s: baru }).then(function (r) { if (hasilKu(r, 'Status diubah.')) muatUserKu().then(function () { pesanKu('Status diubah.', true); }); });
 }
+var resetUser = null;
+function tutupReset() { el('resetPop').hidden = true; resetUser = null; }
 function resetKu(u) {
-  var p = window.prompt('Password baru untuk "' + u.user + '" (min. 6 karakter):');
-  if (p === null) return;
-  if (p.length < 6) { pesanKu('Password minimal 6 karakter.'); return; }
+  resetUser = u; el('rpNama').textContent = u.user; el('rpSandi').value = ''; el('rpPesan').textContent = '';
+  el('resetPop').hidden = false; try { el('rpSandi').focus(); } catch (e) {}
+}
+function simpanReset() {
+  var u = resetUser, p = el('rpSandi').value;
+  if (!u) return;
+  if (p.length < 6) { el('rpPesan').textContent = 'Password minimal 6 karakter.'; return; }
+  tutupReset();
   hashSandiUser(u.user, p).then(function (h) { return apiAdmin({ action: 'reset', u: kunciUser(u.user), p: h }); })
     .then(function (r) { hasilKu(r, 'Password "' + u.user + '" direset.'); });
 }
@@ -2621,8 +2645,12 @@ el('kuTutup').addEventListener('click', tutupKelola);
 el('kuSimpan').addEventListener('click', simpanUserKu);
 el('kuBatal').addEventListener('click', function () { formBaruKu(); pesanKu(''); });
 el('kuMuat').addEventListener('click', muatUserKu);
+el('rpOk').addEventListener('click', simpanReset);
+el('rpBatal').addEventListener('click', tutupReset);
+el('rpSandi').addEventListener('keydown', function (e) { if (e.key === 'Enter') simpanReset(); });
+el('resetPop').addEventListener('click', function (e) { if (e.target === el('resetPop')) tutupReset(); });
 el('kelolaPanel').addEventListener('click', function (e) { if (e.target === el('kelolaPanel')) tutupKelola(); });
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('kelolaPanel').hidden) tutupKelola(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (!el('resetPop').hidden) tutupReset(); else if (!el('kelolaPanel').hidden) tutupKelola(); } });
 </script>
 </body>
 </html>
