@@ -252,7 +252,7 @@ table.rk tr.tt td{font-weight:bold;border-top:1px solid var(--ink);border-bottom
     <div class="khead"><h2>Kelola User</h2><button type="button" id="kuTutup">Tutup</button></div>
     <div class="kbaris"><button type="button" id="kuMuat" class="gelap">Muat ulang</button></div>
     <div class="kbaris"><b id="kuJudulForm">Daftarkan user baru</b><input type="text" id="kuNama" maxlength="40" autocomplete="off" placeholder="Username (nama orang)"></div>
-    <div class="kbaris"><input type="password" id="kuSandi" maxlength="100" autocomplete="new-password" class="kpenuh" placeholder="Password (min. 6 karakter)"></div>
+    <div class="kbaris"><input type="text" id="kuSandi" maxlength="100" autocomplete="new-password" class="kpenuh" placeholder="Password (min. 6 karakter)"></div>
     <div class="kbaris"><button type="button" id="kuSimpan" class="gelap">Tambah</button><button type="button" id="kuBatal" hidden>Batal ubah</button></div>
     <div class="kbaris kcek"><b>Kapal:</b><span id="kuKapal"></span></div>
     <div class="kbaris kcek"><b>Tab:</b><span id="kuMenu"></span></div>
@@ -1232,19 +1232,7 @@ function olah(rows) {
 var ITER = 100000;
 /* Peran dan kapal yang boleh dilihat ditentukan oleh password. Nama bebas diisi (harus nama orang).
    kapal 'a' = KM Bintang Laut, 'b' = KM Serba Jaya. */
-var AKUN = [
-  { master: true,  kapal: null, s: 'b0c89b4e765af617448ae80d242ccf7b', h: '9d5a8ff26818bff861f0ba0dd2b396a412d94ba3f1ffd362193ad3d0e696453b' },
-  { master: false, pinj: true, kapal: 'a', s: '8a3a3643e079a1dc15182651210bc653', h: '5b850e16b07816f8203c9551f69df14b1d2ca53d3528b72f165014a6517a1065' },
-  { master: false, pinj: true, kapal: 'b', s: '15ae99f1779c9e7b339b1485e1173481', h: '7ad1c9aee5ea986d4973a39aad7ffbd127ee5a25a0d1a1384325492aa3cc9a05' },
-  /* master penuh kedua (sama seperti master utama): semua kapal, semua trip, Laba Rugi, Export PDF */
-  { master: true,  kapal: null, s: 'fa6e3669eed8e6b7d56d79dd19fbed9f', h: 'f36eb1de071aa6c514b0bafe07339325d78f570a976cab715ee1aac00d17e861' },
-  /* master khusus KM Serba Jaya: semua trip, Laporan Gaji + Laba Rugi, Export PDF (hanya kapal ini) */
-  { master: true,  kapal: 'b', s: '0c6dfadae0aba87036dac9193d689a03', h: '03f4921ce4bd826384f0947f50e361e360e5441095d5aa369df61b81da24035c' },
-  /* master khusus KM Damai: semua trip, Laporan Gaji + Detail/Rekap Laba Rugi, Export PDF (hanya kapal ini) */
-  { master: true, kapal: 'c', s: '6c8bc481f1a91ad0c05858a6cefb21ed', h: '6e5e50bbdfd52911c8b1873d37cb510f11e8c1d42382e74c24696f10ebe51b6d' },
-  /* hanya lihat KM Damai (satu trip otomatis, tanpa Export), seperti akun KM Bintang Laut / KM Serba Jaya */
-  { master: false, pinj: true, kapal: 'c', s: '29418044abd7e742df01fc6ab9cc9b3f', h: '18b8b3ac951e3ebac554578fbbc8820eab76930d356c46b39fe2afb655f6d5b5' }
-];
+var AKUN = [];   /* akun lama dihapus: semua user sekarang dikelola lewat Kelola User */
 /* Skrip Google (Apps Script, file Kode.gs): mengurus persetujuan perangkat (email SETUJUI/TOLAK ke admin)
    dan mencatat login beserta lokasinya. */
 /* Skrip Kelola User (project Apps Script terpisah, URL berakhiran /exec). Kosong = hanya akun lama di file ini. */
