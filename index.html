@@ -130,6 +130,36 @@ table.rk tr.tt td{font-weight:bold;border-top:1px solid var(--ink);border-bottom
 @media (max-width:700px){#skgrid table.pj{font-size:12px}#skgrid table.pj td{padding:4px 5px}}
 @media (max-width:480px){#skgrid table.pj{font-size:11px}#skgrid table.pj td{padding:3px 3px}}
 @media (max-width:380px){#skgrid table.pj{font-size:10px}#skgrid table.pj td{padding:3px 2px}}
+
+/* ---------- Kelola User (admin) ---------- */
+#kelolaPanel{position:fixed;inset:0;z-index:60;background:rgba(17,24,39,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px 10px;overflow:auto;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2937}
+#kelolaPanel .kbox{background:#fff;border-radius:16px;width:100%;max-width:1000px;padding:18px 20px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#kelolaPanel .khead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+#kelolaPanel h2{margin:0;font:700 22px system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+#kelolaPanel h3{margin:18px 0 8px;font:700 16px system-ui,"Segoe UI",Roboto,Arial,sans-serif}
+#kelolaPanel button{font:600 14px system-ui,"Segoe UI",Roboto,Arial,sans-serif;padding:7px 14px;border:1px solid #c9d2e3;border-radius:10px;background:#eef1f8;color:#1f2937;cursor:pointer}
+#kelolaPanel button.utama{background:#2a4bd7;border-color:#2a4bd7;color:#fff}
+#kelolaPanel button.bahaya{background:#fff;border-color:#e6b4ae;color:#b42318}
+#kelolaPanel .kwrap{overflow-x:auto}
+#kelolaPanel table.ktbl{width:100%;border-collapse:collapse;font-size:14px}
+#kelolaPanel table.ktbl th,#kelolaPanel table.ktbl td{width:auto;white-space:normal;padding:7px 8px;border-bottom:1px solid #e5e9f2;text-align:left;vertical-align:top}
+#kelolaPanel table.ktbl th{background:#f3f5fa;font-weight:700}
+#kelolaPanel .kaksi{display:flex;gap:6px;flex-wrap:wrap}
+#kelolaPanel .kform{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
+#kelolaPanel label.kf{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}
+#kelolaPanel .kf input[type=text],#kelolaPanel .kf input[type=password],#kelolaPanel .kf select{font:inherit;font-weight:400;font-size:15px;padding:8px 10px;border:1px solid #b8c2d6;border-radius:8px;width:100%}
+#kelolaPanel .kmenu{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px 14px}
+#kelolaPanel .kmenu label,#kelolaPanel label.kc{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:400}
+#kelolaPanel .kmsg{min-height:20px;margin:10px 0 0;font-size:14px;color:#b42318}
+#kelolaPanel .kmsg.ok{color:#0b6b2d}
+#kelolaPanel .kbaris{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 12px}
+#kelolaPanel .kbaris input[type=text]{font:inherit;font-size:15px;padding:10px 12px;border:1px solid #d5dbe8;border-radius:12px;min-width:220px}
+#kelolaPanel .kbaris input.kpenuh{width:100%;font:inherit;font-size:15px;padding:12px 14px;border:1px solid #b8c2d6;border-radius:12px}
+#kelolaPanel .kbaris input:focus{outline:2px solid #2a4bd7}
+#kelolaPanel button.gelap{background:#111827;border-color:#111827;color:#fff;border-radius:12px;padding:10px 20px}
+#kelolaPanel .kcek span{display:flex;flex-wrap:wrap;gap:6px 18px}
+#kelolaPanel .kcek label{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:400}
+#kelolaPanel .kcat{margin:6px 0 0;font-size:12.5px;color:#666}
 </style>
 </head>
 <body>
@@ -146,6 +176,7 @@ table.rk tr.tt td{font-weight:bold;border-top:1px solid var(--ink);border-bottom
     <h1 class="judul">Laporan Hasil Kapal</h1>
     <div class="aksi">
       <div id="stat" role="status"></div>
+      <button type="button" id="kelola" class="refresh" hidden>Kelola User</button>
       <button type="button" id="muat" class="refresh"></button>
     </div>
   </div>
@@ -214,6 +245,21 @@ table.rk tr.tt td{font-weight:bold;border-top:1px solid var(--ink);border-bottom
     </nav>
     <div class="ctl" id="ctlSk"><button type="button" id="pdfSk">Export PDF</button><button type="button" id="xlsSk">Export Excel</button></div>
     <main class="grid" id="skgrid" data-tab="semua"></main>
+  </div>
+</div>
+<div id="kelolaPanel" hidden role="dialog" aria-modal="true" aria-label="Kelola User">
+  <div class="kbox">
+    <div class="khead"><h2>Kelola User</h2><button type="button" id="kuTutup">Tutup</button></div>
+    <div class="kbaris"><button type="button" id="kuMuat" class="gelap">Muat ulang</button></div>
+    <div class="kbaris"><b id="kuJudulForm">Daftarkan user baru</b><input type="text" id="kuNama" maxlength="40" autocomplete="off" placeholder="Username (nama orang)"></div>
+    <div class="kbaris"><input type="password" id="kuSandi" maxlength="100" autocomplete="new-password" class="kpenuh" placeholder="Password (min. 6 karakter)"></div>
+    <div class="kbaris"><button type="button" id="kuSimpan" class="gelap">Tambah</button><button type="button" id="kuBatal" hidden>Batal ubah</button></div>
+    <div class="kbaris kcek"><b>Kapal:</b><span id="kuKapal"></span></div>
+    <div class="kbaris kcek"><b>Tab:</b><span id="kuMenu"></span></div>
+    <div class="kbaris kcek"><b>Export:</b><label><input type="checkbox" id="kuExp" checked> Boleh export Excel / PDF</label></div>
+    <p class="kmsg" id="kuPesan" role="status"></p>
+    <h3 id="kuJumlah">User terdaftar (0)</h3>
+    <div class="kwrap"><table class="ktbl"><thead><tr><th>No</th><th>Username</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th>Akses</th><th>Aksi</th></tr></thead><tbody id="kuIsi"></tbody></table></div>
   </div>
 </div>
 <script>
@@ -518,7 +564,7 @@ function pilihTabLR(t) {
   });
   [].forEach.call(document.querySelectorAll('#tabsLR button'), function (b) {
     var l = b.getAttribute('data-l'), k = kapal(l), hide = false;
-    if (l === 'semua') hide = !!kapalBoleh; else if (k) hide = !boleh(k);
+    if (l === 'semua') hide = !!kapalBoleh || !!kapalSet; else if (k) hide = !boleh(k);
     b.hidden = hide;
     b.setAttribute('aria-selected', l === t);
   });
@@ -555,7 +601,7 @@ function pilihTabRk(t) {
   });
   [].forEach.call(document.querySelectorAll('#tabsRk button'), function (b) {
     var r = b.getAttribute('data-r'), k = kapal(r), hide = false;
-    if (r === 'semua') hide = !!kapalBoleh; else if (k) hide = !boleh(k);
+    if (r === 'semua') hide = !!kapalBoleh || !!kapalSet; else if (k) hide = !boleh(k);
     b.hidden = hide;
     b.setAttribute('aria-selected', r === t);
   });
@@ -618,7 +664,7 @@ function pilihTabPj(t) {
   });
   [].forEach.call(document.querySelectorAll('#tabsPj button'), function (b) {
     var p = b.getAttribute('data-p'), k = kapal(p), hide = false;
-    if (p === 'semua') hide = !!kapalBoleh; else if (k) hide = !boleh(k);
+    if (p === 'semua') hide = !!kapalBoleh || !!kapalSet; else if (k) hide = !boleh(k);
     b.hidden = hide;
     b.setAttribute('aria-selected', p === t);
   });
@@ -781,7 +827,7 @@ function muatEstKapal(k) {
   });
 }
 function warnaEs(l) { return /grand|total|jumlah/i.test(l) ? 'k' : (/\d\s*%/.test(l) ? 'h' : 'b'); }
-function estBoleh(k) { return (!kapalBoleh || k.id === kapalBoleh) && (!!k.tetap || !!(k.est && k.est.ok)); }
+function estBoleh(k) { return kapalOk(k.id) && (!!k.tetap || !!(k.est && k.est.ok)); }
 function estPeriode(e) {
   return (e.tgl1 || e.tgl2 ? e.tgl1 + (e.tgl2 ? ' - ' + e.tgl2 : '') : '') + (e.hari ? (e.tgl1 || e.tgl2 ? '  |  ' : '') + 'Hari ke ' + e.hari : '');
 }
@@ -812,7 +858,7 @@ function pilihTabEs(t) {
   });
   [].forEach.call(document.querySelectorAll('#tabsEs button'), function (b) {
     var d = b.getAttribute('data-e'), k = kapal(d), hide = false;
-    if (d === 'semua') hide = !!kapalBoleh; else if (k) hide = !estBoleh(k);
+    if (d === 'semua') hide = !!kapalBoleh || !!kapalSet; else if (k) hide = !estBoleh(k);
     b.hidden = hide;
     b.setAttribute('aria-selected', d === t);
   });
@@ -823,7 +869,7 @@ function renderEst() {
 function muatEst() {
   if (!isMaster()) return Promise.resolve();
   return Promise.all(K.map(function (k) {
-    if (kapalBoleh && k.id !== kapalBoleh) return null;
+    if (!kapalOk(k.id)) return null;
     return muatEstKapal(k).catch(function (x) {   /* data lama tetap dipakai bila refresh gagal */
       if (!(k.est && k.est.ok)) k.est = { ok: false, rows: [], err: 'gagal membaca: ' + (x && x.message || x) };
     });
@@ -903,7 +949,7 @@ function muatGb() {
   if (!isMaster()) return Promise.resolve();
   return gvizGb('A1:AZ3').then(function (head) {
     return Promise.all(K.map(function (k) {
-      if (kapalBoleh && k.id !== kapalBoleh) return null;
+      if (!kapalOk(k.id)) return null;
       var b = gbRentang(head, k);
       if (!b) { k.gb = { ok: false, grup: [], err: 'blok "' + k.nama + '" tidak ditemukan di sheet Gaji ABK' }; return null; }
       return gvizGb(xlsKol(b.s) + '4:' + xlsKol(b.s + b.w - 1) + '300').then(function (tab) { olahGb(k, b, tab); })
@@ -913,7 +959,7 @@ function muatGb() {
     K.forEach(function (k) { if (!(k.gb && k.gb.ok)) k.gb = { ok: false, grup: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
   }).then(function () { isiPilihanGb(); renderGb(); pilihTabGb(tabGb); });
 }
-function gbBoleh(k) { return (!kapalBoleh || k.id === kapalBoleh) && !!(k.gb && k.gb.ok); }
+function gbBoleh(k) { return kapalOk(k.id) && !!(k.gb && k.gb.ok); }
 /* ABK = hanya baris yang punya Hari. Baris tanpa Hari (tekong, tambahan toke) bukan hitungan ABK. */
 function gbJmlAbk(gr) { return gr.rows.filter(function (r) { return r.hari > 0; }).length; }
 function gbTotLabel(gr) { var n = gbJmlAbk(gr); return 'Total Gaji' + (n ? ' (' + n + ' ABK)' : ''); }
@@ -998,7 +1044,7 @@ function pilihTabGb(t) {
   });
   [].forEach.call(document.querySelectorAll('#tabsGb button'), function (b) {
     var d = b.getAttribute('data-g'), k = kapal(d), hide = false;
-    if (d === 'semua') hide = !!kapalBoleh; else if (k) hide = !gbBoleh(k);
+    if (d === 'semua') hide = !!kapalBoleh || !!kapalSet; else if (k) hide = !gbBoleh(k);
     b.hidden = hide;
     b.setAttribute('aria-selected', d === t);
   });
@@ -1016,7 +1062,7 @@ function pilihTabPb(t) {
   });
   [].forEach.call(document.querySelectorAll('#tabsPb button'), function (b) {
     var p = b.getAttribute('data-b'), k = kapal(p), hide = false;
-    if (p === 'semua') hide = !!kapalBoleh; else if (k) hide = !boleh(k);
+    if (p === 'semua') hide = !!kapalBoleh || !!kapalSet; else if (k) hide = !boleh(k);
     b.hidden = hide;
     b.setAttribute('aria-selected', p === t);
   });
@@ -1050,8 +1096,8 @@ function normTrip(v) {
 
 function kapal(id) { for (var i = 0; i < K.length; i++) if (K[i].id === id) return K[i]; return null; }
 /* Kapal tampil bila punya data trip. KM Bintang Laut dan KM Serba Jaya selalu ada; kapal baru (mis. KM Damai) hanya bila datanya terisi. */
-function tampil(k) { return !!k.tetap || k.id === kapalBoleh || Object.keys(k.trips).length > 0 || Object.keys(k.pinj || {}).length > 0; }
-function boleh(k) { return tampil(k) && (!kapalBoleh || k.id === kapalBoleh); }
+function tampil(k) { return !!k.tetap || k.id === kapalBoleh || (!!kapalSet && kapalSet.indexOf(k.id) >= 0) || Object.keys(k.trips).length > 0 || Object.keys(k.pinj || {}).length > 0; }
+function boleh(k) { return tampil(k) && kapalOk(k.id); }
 function judul(n) { return n.split(' ').map(function (w) { return w.toUpperCase() === 'KM' ? 'KM' : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); }).join(' '); }
 function tambahKapal(nama, kc) {
   K.push({ id: String.fromCharCode(97 + K.length), nama: nama, lbl: judul(nama), pj: 10 * K.length, pinj: {}, def: '',
@@ -1201,11 +1247,16 @@ var AKUN = [
 ];
 /* Skrip Google (Apps Script, file Kode.gs): mengurus persetujuan perangkat (email SETUJUI/TOLAK ke admin)
    dan mencatat login beserta lokasinya. */
+/* Skrip Kelola User (project Apps Script terpisah, URL berakhiran /exec). Kosong = hanya akun lama di file ini. */
+var URL_USER = 'https://script.google.com/macros/s/AKfycbyglTN0RvniXkK_D4c8tsGQIICDtSMLPSy5-NXAtFtDarMtTiwoqHNi88KDewGlwMuB/exec';
 var APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyoAUapNVAisbplEM6rczrZCkpGtsATNypMJlUaZetb_986X68OP-V3hbX7g6NHRW-Z/exec';   // tempel URL Web app (berakhiran /exec) dari Apps Script di sini
 /* Trip minimal yang selalu terbuka untuk password biasa. Trip yang LEBIH BARU tampil otomatis begitu lengkap
    (Ikan Basah + Ikan Asin terisi), tanpa mengubah file ini dan tanpa dipilih manual. Password master melihat semua trip + Export. */
 var TRIP_TERBUKA = { a: 'TRIP 76', b: 'TRIP 14' };
-var peran = null, namaMasuk = '', kapalBoleh = null, bolehPinj = false;   /* bolehPinj: akun hanya-lihat yang boleh membuka menu Pinjaman ABK (trip terakhir saja) */
+var peran = null, namaMasuk = '', kapalBoleh = null, bolehPinj = false;
+var userServer = null, hashUser = '', menuBoleh = null, bolehExport = true, adalahAdmin = false, kapalSet = null;
+function kapalOk(id) { return kapalBoleh ? id === kapalBoleh : (!kapalSet || kapalSet.indexOf(id) >= 0); }
+function awalTab() { return kapalBoleh || (kapalSet && kapalSet[0]) || 'semua'; }   /* user dari skrip (Kelola User): userServer = namanya, menuBoleh = tab yang boleh (null = semua) */   /* bolehPinj: akun hanya-lihat yang boleh membuka menu Pinjaman ABK (trip terakhir saja) */
 function isMaster() { return peran === 'master'; }
 function pinjBoleh() { return isMaster() || (peran === 'biasa' && bolehPinj); }
 var BLN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -1230,7 +1281,7 @@ function idPerangkat() {
     return id;
   } catch (e) { return 'no-storage-' + Date.now() + '-' + Math.random().toString(36).slice(2); }
 }
-function namaKapal() { var k = kapalBoleh ? kapal(kapalBoleh) : null; return k ? k.lbl : 'Semua kapal (master)'; }
+function namaKapal() { var k = kapalBoleh ? kapal(kapalBoleh) : null; if (!k && kapalSet) return kapalSet.map(function (i) { var x = kapal(i); return x ? x.lbl : i; }).join(', '); return k ? k.lbl : 'Semua kapal (master)'; }
 /* Tanya skrip: approved / pending / rejected. Perangkat baru otomatis didaftarkan dan emailnya terkirim ke admin.
    Cara 1: fetch TANPA cookie (credentials omit) supaya akun Google yang login di HP tidak mengacaukan alamat skrip (/u/2/).
    Cara 2 (cadangan): JSONP lama. */
@@ -1273,6 +1324,68 @@ function namaValid(n) {
   if (/^(tekong|admin|master|user|test|tes|nama|bos)$/i.test(n)) return false;
   return true;
 }
+/* ---------- User dari skrip (Kelola User, project Apps Script terpisah) ---------- */
+function sha256Hex(t) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+  });
+}
+function kunciUser(n) { return n.trim().replace(/\s+/g, ' ').toLowerCase(); }
+function hashSandiUser(n, p) { return sha256Hex('pp|' + kunciUser(n) + '|' + p); }
+/* GET JSONP ke skrip user. Balasan null bila skrip tidak terjangkau. */
+function apiUser(params, ms) {
+  return new Promise(function (ok) {
+    if (!URL_USER) { ok(null); return; }
+    var cb = '_ucb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6), selesai = false, sc = document.createElement('script'), t, q = [], k;
+    function bersih() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (sc.parentNode) sc.parentNode.removeChild(sc); }
+    t = setTimeout(function () { if (!selesai) { selesai = true; bersih(); ok(null); } }, ms || 20000);
+    window[cb] = function (d) { if (selesai) return; selesai = true; bersih(); ok(d || null); };
+    sc.onerror = function () { if (!selesai) { selesai = true; bersih(); ok(null); } };
+    for (k in params) q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+    sc.src = URL_USER + (URL_USER.indexOf('?') < 0 ? '?' : '&') + q.join('&') + '&callback=' + cb;
+    document.body.appendChild(sc);
+  });
+}
+/* Aksi admin: hash password admin dikirim sebagai parameter a. */
+function apiAdmin(params, ms) { params.a = hashUser; return apiUser(params, ms); }
+function loginServer(n, p) {
+  if (!URL_USER) return Promise.resolve(null);
+  return hashSandiUser(n, p).then(function (h) { return apiUser({ action: 'login', u: kunciUser(n), p: h }, 20000).then(function (r) { if (r) r.hash = h; return r; }); });
+}
+/* Akses 'a,b|gaji,sk|0' -> kapal, menu, export. Kosong = semua. */
+function uraiAkses(k) {
+  var m = String(k || '').split('|');
+  if (!k || m.length < 2) return { kapal: null, menu: null, exp: true };
+  var kp = m[0] ? m[0].split(',') : [];
+  return { kapal: kp.length >= K.length || !kp.length ? null : kp, menu: m[1] ? m[1].split(',') : [], exp: m.length < 3 || m[2] === '1' };
+}
+function terapkanUser(r, p) {
+  userServer = r.nama; hashUser = r.hash || ''; adalahAdmin = r.role === 'admin';
+  peran = 'master'; bolehPinj = true; kapalBoleh = null; kapalSet = null;
+  if (adalahAdmin) { menuBoleh = null; bolehExport = true; }
+  else {
+    var ak = uraiAkses(r.akses);
+    if (ak.kapal && ak.kapal.length === 1) kapalBoleh = ak.kapal[0]; else if (ak.kapal) kapalSet = ak.kapal;
+    menuBoleh = ak.menu; bolehExport = ak.exp;
+  }
+  namaMasuk = r.nama; sandiMask = maskSandi(p);
+}
+var EKS_ID = ['pdf', 'xlsG', 'pdfLr', 'xlsLr', 'pdfRk', 'xlsRk', 'pdfPj', 'xlsPj', 'pdfPb', 'xlsPb', 'pdfEs', 'xlsEs', 'pdfGb', 'xlsGb', 'pdfSk', 'xlsSk'];
+/* Hak user dari skrip: tab yang boleh, tombol Export, dan tombol Kelola User (admin). */
+function terapkanHak() {
+  el('kelola').hidden = !adalahAdmin;
+  if (!userServer) return;
+  var pertama = null, jumlah = 0;
+  [].forEach.call(document.querySelectorAll('#mainnav button'), function (b) {
+    var m = b.getAttribute('data-m'), ok = !menuBoleh || menuBoleh.indexOf(m) >= 0;
+    b.hidden = !ok;
+    if (ok) { jumlah++; if (!pertama) pertama = m; }
+  });
+  el('mainnav').hidden = jumlah <= 1;
+  if (menuBoleh && pertama && menuBoleh.indexOf('gaji') < 0) pilihMenu(pertama);
+  if (kapalSet) { /* >1 kapal: tab 'Semua' tidak ada, mulai dari kapal pertama yang diizinkan */ var a0 = awalTab(); pilihTab(a0); pilihTabLR(a0); pilihTabRk(a0); pilihTabPj(a0); pilihTabPb(a0); pilihTabEs(a0); pilihTabGb(a0); pilihTabSk(a0); }
+  if (!bolehExport) EKS_ID.forEach(function (id) { var b = el(id); if (b) b.hidden = true; });
+}
 function masuk() {
   var galat = el('galat');
   if (Date.now() < kunciSampai) { galat.textContent = 'Terlalu banyak percobaan. Coba lagi beberapa detik lagi.'; return; }
@@ -1280,11 +1393,20 @@ function masuk() {
   var n = el('nama').value.trim().replace(/\s+/g, ' '), p = el('sandi').value;
   if (!namaValid(n)) { galat.textContent = 'Isi dengan nama orang (huruf saja, minimal 3 huruf).'; return; }
   galat.textContent = 'Memeriksa...';
+  loginServer(n, p).then(function (r) {
+    if (r && r.ok) { gagal = 0; galat.textContent = ''; terapkanUser(r, p); lanjut(); return; }
+    if (r && r.msg && /dinonaktifkan/i.test(r.msg)) { galat.textContent = 'User ini dinonaktifkan oleh admin.'; return; }
+    masukLokal(n, p);   /* tidak ada di skrip / skrip tidak terjangkau: coba akun lama di file ini */
+  });
+}
+function masukLokal(n, p) {
+  var galat = el('galat');
   Promise.all(AKUN.map(function (a) { return turunan(p, a.s); })).then(function (hs) {
     var idx = -1;
     AKUN.forEach(function (a, i) { if (hs[i] === a.h) idx = i; });
     if (idx >= 0) {
       gagal = 0; galat.textContent = '';
+      userServer = null; hashUser = ''; menuBoleh = null; bolehExport = true; adalahAdmin = false; kapalSet = null;
       peran = AKUN[idx].master ? 'master' : 'biasa'; kapalBoleh = AKUN[idx].kapal; bolehPinj = !!AKUN[idx].pinj; namaMasuk = n; sandiMask = maskSandi(p);
       lanjut();
     } else {
@@ -1339,7 +1461,7 @@ function maskSandi(p) {
   if (p.length <= 4) return new Array(p.length + 1).join('*');
   return p.slice(0, 2) + new Array(p.length - 3).join('*') + p.slice(-2);
 }
-function aksesLabel() { return !isMaster() ? 'Hanya Lihat' : (kapalBoleh ? 'Bisa Export' : 'Akses Penuh'); }
+function aksesLabel() { if (userServer) return adalahAdmin ? 'Admin' : (bolehExport ? 'Bisa Export' : 'Hanya Lihat'); return !isMaster() ? 'Hanya Lihat' : (kapalBoleh ? 'Bisa Export' : 'Akses Penuh'); }
 /* Catat setiap percobaan login (berhasil, password salah, menunggu, ditolak, diputus) ke sheet Log lewat skrip admin.
    Gagal mencatat tidak boleh memblokir login. */
 function catat(status, loc, o) {
@@ -1388,20 +1510,21 @@ function bukaApp() {
   el('app').hidden = false;
   el('pdf').hidden = !isMaster(); el('xlsG').hidden = !isMaster();
   el('tabsGaji').hidden = !!kapalBoleh;
-  tab = kapalBoleh || 'semua';
+  tab = awalTab();
   bangunDom(); isiPilihan(); render();
   pilihTab(tab); muat();
   el('mainnav').hidden = !pinjBoleh();
   [].forEach.call(document.querySelectorAll('#mainnav button'), function (b) { var m = b.getAttribute('data-m'); b.hidden = !isMaster() && m !== 'gaji' && m !== 'pinj'; });
   ['ctlGaji', 'ctlLR', 'ctlRk', 'ctlPj', 'ctlPb', 'ctlEs', 'ctlGb', 'ctlSk'].forEach(function (id) { el(id).hidden = !isMaster(); });   /* pilihan trip + Export hanya untuk master */ el('tabsPj').hidden = !isMaster() && !!kapalBoleh;
   pilihMenu('gaji'); isiPilihanLR();
-  pilihTabLR(kapalBoleh || 'semua'); renderLR();
-  isiPilihanRk(); pilihTabRk(kapalBoleh || 'semua'); renderRekap();
-  isiPilihanPj(); pilihTabPj(kapalBoleh || 'semua'); renderPinj();
-  pilihTabPb(kapalBoleh || 'semua'); renderPjb();
-  pilihTabEs(kapalBoleh || 'semua'); renderEst();
-  isiPilihanGb(); pilihTabGb(kapalBoleh || 'semua'); renderGb();
-  pilihTabSk(kapalBoleh || 'semua');   /* pengguna 1 cabang: Saldo Kas langsung tampil lebar penuh, bukan kolom sepertiga */
+  pilihTabLR(awalTab()); renderLR();
+  isiPilihanRk(); pilihTabRk(awalTab()); renderRekap();
+  isiPilihanPj(); pilihTabPj(awalTab()); renderPinj();
+  pilihTabPb(awalTab()); renderPjb();
+  pilihTabEs(awalTab()); renderEst();
+  isiPilihanGb(); pilihTabGb(awalTab()); renderGb();
+  pilihTabSk(awalTab());   /* pengguna 1 cabang: Saldo Kas langsung tampil lebar penuh, bukan kolom sepertiga */
+  terapkanHak();
   clearInterval(timer); clearInterval(timerIzin);
   timer = setInterval(muat, 120000);
   timerIzin = setInterval(cekIzin, 30000);   // status akses di sheet Perangkat diperiksa tiap 30 detik
@@ -1409,6 +1532,9 @@ function bukaApp() {
 /* Jika admin mengubah status perangkat di sheet Perangkat menjadi ditolak (atau menunggu), pengguna langsung dikeluarkan. */
 function cekIzin() {
   if (!peran) return;
+  if (userServer && !adalahAdmin) apiUser({ action: 'cek', u: kunciUser(userServer), p: hashUser }, 15000).then(function (r) {
+    if (peran && userServer && r && r.msg && !r.ok) { catat('Diputus Admin'); keluar(); el('galat').textContent = 'Akses user ini telah dinonaktifkan atau dihapus oleh admin.'; }
+  });
   cekPerangkat().then(function (dev) {
     if (peran && (dev.status === 'pending' || dev.status === 'rejected')) {
       catat(dev.status === 'rejected' ? 'Diputus Admin' : 'Menunggu Persetujuan');
@@ -1418,7 +1544,8 @@ function cekIzin() {
   });
 }
 function keluar() {
-  peran = null; namaMasuk = ''; kapalBoleh = null; bolehPinj = false;
+  peran = null; namaMasuk = ''; kapalBoleh = null; kapalSet = null; bolehPinj = false;
+  userServer = null; hashUser = ''; menuBoleh = null; bolehExport = true; adalahAdmin = false; kapalSet = null; el('kelolaPanel').hidden = true;
   clearInterval(timer); clearInterval(timerIzin);
   el('app').hidden = true; el('login').hidden = false;
   el('nama').value = ''; el('sandi').value = ''; el('galat').textContent = '';
@@ -1440,7 +1567,7 @@ function pilihTab(t) {
   });
   [].forEach.call(document.querySelectorAll('#tabsGaji button'), function (b) {
     var d = b.getAttribute('data-t'), k = kapal(d);
-    b.hidden = !!k && !tampil(k);
+    b.hidden = k ? !(tampil(k) && kapalOk(k.id)) : (d === 'semua' && !!kapalSet);
     b.setAttribute('aria-selected', d === t);
   });
 }
@@ -1639,7 +1766,7 @@ function halamanPjB(h) {
   return s;
 }
 function eksporPinj() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [];
   K.forEach(function (k) {
     if (!boleh(k)) return;
@@ -1684,7 +1811,7 @@ function halamanEs(h) {
   return s;
 }
 function eksporEs() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [];
   K.forEach(function (k) {
     if (!estBoleh(k) || (tabEs !== 'semua' && tabEs !== k.id) || !k.est || !k.est.ok) return;
@@ -1740,7 +1867,7 @@ function halamanGb(h) {
   return s;
 }
 function eksporGb() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [];
   K.forEach(function (k) {
     if (!gbBoleh(k) || (tabGb !== 'semua' && tabGb !== k.id)) return;
@@ -1753,7 +1880,7 @@ function eksporGb() {
   unduh('GajiABK' + (tabGb === 'semua' ? '' : '_' + kapal(tabGb).nama.replace(/\s+/g, '_')) + '.pdf', hal);
 }
 function eksporPjb() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [];
   K.forEach(function (k) {
     if (!boleh(k)) return;
@@ -1989,7 +2116,7 @@ function xEs(k) {
   return { nama: k.lbl, rows: rows };
 }
 function eksporXlsGaji() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [], sh = [];
   K.forEach(function (k) {
     if (tab !== 'semua' && tab !== k.id) return;
@@ -2002,7 +2129,7 @@ function eksporXlsGaji() {
   if (sh.length) xlsUnduh(namaFile('Laporan_', hal), sh);
 }
 function eksporXlsLR() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [], sh = [];
   K.forEach(function (k) {
     if (!boleh(k)) return;
@@ -2015,7 +2142,7 @@ function eksporXlsLR() {
   if (sh.length) xlsUnduh(namaFile('LabaRugi_', hal), sh);
 }
 function eksporXlsRekap() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var sh = [];
   K.forEach(function (k) {
     if (!boleh(k)) return;
@@ -2026,7 +2153,7 @@ function eksporXlsRekap() {
   if (sh.length) xlsUnduh('Rekap_Laba_Rugi' + (tabRk === 'semua' ? '' : '_' + kapal(tabRk).nama.replace(/\s+/g, '_')), sh);
 }
 function eksporXlsPinj() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [], sh = [];
   K.forEach(function (k) {
     if (!boleh(k)) return;
@@ -2039,7 +2166,7 @@ function eksporXlsPinj() {
   if (sh.length) xlsUnduh(namaFile('PinjamanABK_', hal), sh);
 }
 function eksporXlsPjb() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var sh = [];
   K.forEach(function (k) {
     if (!boleh(k)) return;
@@ -2115,12 +2242,12 @@ function olahSk(k, b, tab) {
   trips.sort(function (x, y) { return angka(x) - angka(y); });
   k.sk = { ok: true, rows: rows, trips: trips, akhir: sd };
 }
-function skBoleh(k) { return (!kapalBoleh || k.id === kapalBoleh) && !!(k.sk && k.sk.ok); }
+function skBoleh(k) { return kapalOk(k.id) && !!(k.sk && k.sk.ok); }
 function muatSk() {
   if (!isMaster()) return Promise.resolve();
   return gvizSk('A1:AZ2').then(function (head) {
     return Promise.all(K.map(function (k) {
-      if (kapalBoleh && k.id !== kapalBoleh) return null;
+      if (!kapalOk(k.id)) return null;
       var b = skRentang(head, k);
       if (!b) { k.sk = { ok: false, rows: [], trips: [], err: 'blok "' + k.nama + '" atau kolom Debit/Kredit tidak ditemukan di sheet Saldo Kas' }; return null; }
       return gvizSk(xlsKol(b.s) + '3:' + xlsKol(b.s + b.w - 1) + '1000').then(function (tab) { olahSk(k, b, tab); })
@@ -2174,7 +2301,7 @@ function pilihTabSk(t) {
   });
   [].forEach.call(document.querySelectorAll('#tabsSk button'), function (b) {
     var d = b.getAttribute('data-k'), k = kapal(d), hide = false;
-    if (d === 'semua') hide = !!kapalBoleh; else if (k) hide = !skBoleh(k);
+    if (d === 'semua') hide = !!kapalBoleh || !!kapalSet; else if (k) hide = !skBoleh(k);
     b.hidden = hide;
     b.setAttribute('aria-selected', d === t);
   });
@@ -2215,7 +2342,7 @@ function halamanSk(h) {
   return s;
 }
 function eksporSk() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [];
   K.forEach(function (k) {
     if (!skBoleh(k) || (tabSk !== 'semua' && tabSk !== k.id)) return;
@@ -2242,7 +2369,7 @@ function xSk(k) {
   return { nama: k.lbl, rows: rows };
 }
 function eksporXlsSk() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var sh = [];
   K.forEach(function (k) {
     if (!skBoleh(k) || (tabSk !== 'semua' && tabSk !== k.id)) return;
@@ -2251,7 +2378,7 @@ function eksporXlsSk() {
   if (sh.length) xlsUnduh('SaldoKas' + (tabSk === 'semua' ? '' : '_' + kapal(tabSk).nama.replace(/\s+/g, '_')), sh);
 }
 function eksporXlsGb() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var sh = [];
   K.forEach(function (k) {
     if (!gbBoleh(k) || (tabGb !== 'semua' && tabGb !== k.id)) return;
@@ -2260,7 +2387,7 @@ function eksporXlsGb() {
   if (sh.length) xlsUnduh('GajiABK' + (tabGb === 'semua' ? '' : '_' + kapal(tabGb).nama.replace(/\s+/g, '_')), sh);
 }
 function eksporXlsEs() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var sh = [];
   K.forEach(function (k) {
     if (!estBoleh(k) || (tabEs !== 'semua' && tabEs !== k.id) || !k.est || !k.est.ok) return;
@@ -2276,7 +2403,7 @@ function unduh(nama, hal) {
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
 }
 function eksporLR() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [];
   K.forEach(function (k) {
     if (!boleh(k)) return;
@@ -2287,7 +2414,7 @@ function eksporLR() {
   unduh(namaFile('LabaRugi_', hal), hal);
 }
 function eksporRekap() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [];
   K.forEach(function (k) {
     if (!boleh(k)) return;
@@ -2328,7 +2455,7 @@ function buatPdf(hal) {
 }
 
 function ekspor() {
-  if (!isMaster()) return;
+  if (!isMaster() || !bolehExport) return;
   var hal = [];
   K.forEach(function (k) {
     if (tab !== 'semua' && tab !== k.id) return;
@@ -2377,6 +2504,137 @@ el('xlsGb').addEventListener('click', eksporXlsGb);
 el('xlsSk').addEventListener('click', eksporXlsSk);
 [].forEach.call(document.querySelectorAll('#mainnav button'), function (b) { b.addEventListener('click', function () { pilihMenu(b.getAttribute('data-m')); }); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) { cekIzin(); muat(); } });
+
+/* ---------- Kelola User (admin) ---------- */
+var MENU_NAMA = [['gaji', 'Laporan Gaji'], ['gabk', 'Laporan Gaji ABK'], ['sk', 'Saldo Kas'], ['lr', 'Detail Laba Rugi'], ['rekap', 'Rekap Laba Rugi'], ['pinj', 'Pinjaman ABK'], ['pjb', 'Pinjaman ABK Berhenti'], ['est', 'Estimasi Hasil']];
+var daftarUser = [], editNama = '';
+function namaMenuKu(m) { for (var i = 0; i < MENU_NAMA.length; i++) if (MENU_NAMA[i][0] === m) return MENU_NAMA[i][1]; return m; }
+function pesanKu(t, ok) { var p = el('kuPesan'); p.textContent = t || ''; p.className = 'kmsg' + (ok ? ' ok' : ''); }
+function sel_(tag, teks, cls) { var e = document.createElement(tag); if (teks != null) e.textContent = teks; if (cls) e.className = cls; return e; }
+function cekKu(wadah, kelas, daftar) {
+  var w = el(wadah); w.innerHTML = '';
+  daftar.forEach(function (x) {
+    var l = document.createElement('label'), c = document.createElement('input');
+    c.type = 'checkbox'; c.value = x[0]; c.className = kelas; c.checked = true;
+    l.appendChild(c); l.appendChild(document.createTextNode(' ' + x[1])); w.appendChild(l);
+  });
+}
+function isiOpsiKu() {
+  cekKu('kuKapal', 'kuKp', K.map(function (k) { return [k.id, k.lbl]; }));
+  cekKu('kuMenu', 'kuMn', MENU_NAMA);
+}
+function aksesDariForm() {
+  var kp = [].filter.call(document.querySelectorAll('.kuKp'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+  var mn = [].filter.call(document.querySelectorAll('.kuMn'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+  if (!kp.length) return { galat: 'Pilih minimal satu kapal.' };
+  if (!mn.length) return { galat: 'Pilih minimal satu tab.' };
+  return { k: kp.join(',') + '|' + mn.join(',') + '|' + (el('kuExp').checked ? '1' : '0') };
+}
+function isiFormAkses(k) {
+  var ak = uraiAkses(k);
+  [].forEach.call(document.querySelectorAll('.kuKp'), function (c) { c.checked = !ak.kapal || ak.kapal.indexOf(c.value) >= 0; });
+  [].forEach.call(document.querySelectorAll('.kuMn'), function (c) { c.checked = !ak.menu || ak.menu.indexOf(c.value) >= 0; });
+  el('kuExp').checked = ak.exp;
+}
+function ringkasAkses(k) {
+  var ak = uraiAkses(k);
+  var kp = ak.kapal ? ak.kapal.map(function (i) { var x = kapal(i); return x ? x.lbl : i; }).join(', ') : 'Semua kapal';
+  var mn = ak.menu ? (ak.menu.length >= MENU_NAMA.length ? 'Semua tab' : ak.menu.map(namaMenuKu).join(', ')) : 'Semua tab';
+  return kp + ' | ' + mn + ' | ' + (ak.exp ? 'Boleh export' : 'Hanya lihat');
+}
+function formBaruKu() {
+  editNama = '';
+  el('kuJudulForm').textContent = 'Daftarkan user baru';
+  el('kuNama').value = ''; el('kuNama').disabled = false; el('kuSandi').value = '';
+  el('kuSandi').placeholder = 'Password (min. 6 karakter)';
+  el('kuSimpan').textContent = 'Tambah'; el('kuBatal').hidden = true;
+  isiFormAkses('');
+}
+function ubahAksesKu(u) {
+  editNama = u.user;
+  el('kuJudulForm').textContent = 'Ubah akses:';
+  el('kuNama').value = u.user; el('kuNama').disabled = true; el('kuSandi').value = '';
+  el('kuSandi').placeholder = 'Password tidak diubah (pakai tombol Reset password)';
+  el('kuSimpan').textContent = 'Simpan akses'; el('kuBatal').hidden = false;
+  isiFormAkses(u.akses); pesanKu('');
+  try { el('kuNama').scrollIntoView({ block: 'center' }); } catch (e) {}
+}
+function renderUserKu() {
+  var tb = el('kuIsi'); tb.innerHTML = '';
+  el('kuJumlah').textContent = 'User terdaftar (' + daftarUser.length + ')';
+  if (!daftarUser.length) { var r0 = sel_('tr'); var c0 = sel_('td', 'Belum ada user. Daftarkan user baru di atas.'); c0.colSpan = 7; r0.appendChild(c0); tb.appendChild(r0); return; }
+  daftarUser.forEach(function (u, i) {
+    var r = sel_('tr');
+    r.appendChild(sel_('td', String(i + 1)));
+    r.appendChild(sel_('td', u.user));
+    r.appendChild(sel_('td', u.status));
+    r.appendChild(sel_('td', u.dibuat));
+    r.appendChild(sel_('td', u.terakhir || '-'));
+    r.appendChild(sel_('td', ringkasAkses(u.akses)));
+    var td = sel_('td'), ak = sel_('div', null, 'kaksi');
+    function tbl(teks, fn, cls) { var b = sel_('button', teks, cls); b.type = 'button'; b.addEventListener('click', fn); ak.appendChild(b); }
+    tbl('Ubah akses', function () { ubahAksesKu(u); });
+    tbl(u.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan', function () { statusKu(u); });
+    tbl('Reset password', function () { resetKu(u); });
+    tbl('Hapus', function () { hapusUserKu(u); }, 'bahaya');
+    td.appendChild(ak); r.appendChild(td); tb.appendChild(r);
+  });
+}
+function muatUserKu() {
+  pesanKu('Memuat daftar user...');
+  return apiAdmin({ action: 'list' }).then(function (r) {
+    if (!r) { pesanKu('Tidak bisa menghubungi skrip user. Periksa URL_USER dan penerapannya.'); return; }
+    if (!r.ok) { pesanKu(r.msg || 'Gagal memuat daftar user.'); return; }
+    daftarUser = r.users || []; renderUserKu(); pesanKu('');
+  });
+}
+function bukaKelola() { if (!adalahAdmin) return; isiOpsiKu(); formBaruKu(); pesanKu(''); el('kelolaPanel').hidden = false; muatUserKu(); }
+function tutupKelola() { el('kelolaPanel').hidden = true; }
+function hasilKu(r, sukses) {
+  if (!r) { pesanKu('Tidak bisa menghubungi skrip user.'); return false; }
+  if (!r.ok) { pesanKu(r.msg || 'Gagal.'); return false; }
+  pesanKu(sukses, true); return true;
+}
+function simpanUserKu() {
+  var ak = aksesDariForm();
+  if (ak.galat) { pesanKu(ak.galat); return; }
+  if (editNama) {
+    pesanKu('Menyimpan...');
+    apiAdmin({ action: 'akses', u: kunciUser(editNama), k: ak.k }).then(function (r) { if (hasilKu(r, 'Akses disimpan.')) { formBaruKu(); muatUserKu().then(function () { pesanKu('Akses disimpan.', true); }); } });
+    return;
+  }
+  var nama = el('kuNama').value.trim().replace(/\s+/g, ' '), sandi = el('kuSandi').value;
+  if (!namaValid(nama)) { pesanKu('Username berupa nama orang (huruf saja, minimal 3 huruf).'); return; }
+  if (sandi.length < 6) { pesanKu('Password minimal 6 karakter.'); return; }
+  pesanKu('Menyimpan...');
+  hashSandiUser(nama, sandi).then(function (h) {
+    return apiAdmin({ action: 'add', u: kunciUser(nama), n: nama, p: h, k: ak.k });
+  }).then(function (r) { if (hasilKu(r, 'User ditambahkan.')) { formBaruKu(); muatUserKu().then(function () { pesanKu('User ditambahkan.', true); }); } });
+}
+function statusKu(u) {
+  var baru = u.status === 'Aktif' ? 'Nonaktif' : 'Aktif';
+  apiAdmin({ action: 'status', u: kunciUser(u.user), s: baru }).then(function (r) { if (hasilKu(r, 'Status diubah.')) muatUserKu().then(function () { pesanKu('Status diubah.', true); }); });
+}
+function resetKu(u) {
+  var p = window.prompt('Password baru untuk "' + u.user + '" (min. 6 karakter):');
+  if (p === null) return;
+  if (p.length < 6) { pesanKu('Password minimal 6 karakter.'); return; }
+  hashSandiUser(u.user, p).then(function (h) { return apiAdmin({ action: 'reset', u: kunciUser(u.user), p: h }); })
+    .then(function (r) { hasilKu(r, 'Password "' + u.user + '" direset.'); });
+}
+function hapusUserKu(u) {
+  if (!window.confirm('Hapus user "' + u.user + '"? Tindakan ini tidak bisa dibatalkan.')) return;
+  apiAdmin({ action: 'del', u: kunciUser(u.user) }).then(function (r) {
+    if (hasilKu(r, 'User dihapus.')) { if (editNama === u.user) formBaruKu(); muatUserKu().then(function () { pesanKu('User dihapus.', true); }); }
+  });
+}
+el('kelola').addEventListener('click', bukaKelola);
+el('kuTutup').addEventListener('click', tutupKelola);
+el('kuSimpan').addEventListener('click', simpanUserKu);
+el('kuBatal').addEventListener('click', function () { formBaruKu(); pesanKu(''); });
+el('kuMuat').addEventListener('click', muatUserKu);
+el('kelolaPanel').addEventListener('click', function (e) { if (e.target === el('kelolaPanel')) tutupKelola(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('kelolaPanel').hidden) tutupKelola(); });
 </script>
 </body>
 </html>
