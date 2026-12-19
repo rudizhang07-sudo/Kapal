@@ -845,28 +845,22 @@ function muatEstKapal(k) {
 }
 function warnaEs(l) { return /grand|total|jumlah/i.test(l) ? 'k' : (/\d\s*%/.test(l) ? 'h' : 'b'); }
 function estBoleh(k) { return kapalOk(k.id) && (!!k.tetap || !!(k.est && k.est.ok)); }
-/* Periode Estimasi Hasil: bila tanggal akhir di sheet Estimasi melewati tanggal pulang trip yang sama di Laporan Gaji ABK
-   (trip dengan tanggal berangkat sama), tanggal akhir dibatasi ke tanggal pulang itu dan "Hari ke" dihitung ulang. */
+/* Periode Estimasi Hasil: tanggal awal, tanggal akhir, dan Hari ke dibaca apa adanya dari sheet Riwayat Estimasi. */
 function estPeriode(e, k) {
   var t1 = e.tgl1, t2 = e.tgl2, hr = e.hari;
-  var s1 = gbTglAngka(t1), a2 = gbTglAngka(t2);
-  if (k && k.gb && k.gb.ok && s1 != null && a2 != null) {
-    var g = null;
-    (k.gb.grup || []).forEach(function (x) { if (x.tgl2 && gbTglAngka(x.tgl1) === s1) g = x; });
-    var b2 = g ? gbTglAngka(g.tgl2) : null;
-    if (b2 != null && a2 > b2) {
-      var d = new Date(b2);
-      t2 = ('0' + d.getUTCDate()).slice(-2) + '/' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '/' + d.getUTCFullYear();
-      if (hr) hr = String(Math.round((b2 - s1) / 864e5) + 1);
-    }
-  }
   return (t1 || t2 ? t1 + (t2 ? ' - ' + t2 : '') : '') + (hr ? (t1 || t2 ? '  |  ' : '') + 'Hari ke ' + hr : '');
 }
 function estHtml(k) {
   var e = k.est;
   var h = '<div class="blok"><div class="sc"><table class="pj"><tr><td colspan="5"><b>ESTIMASI HASIL</b></td></tr>' +
     '<tr><td colspan="5"><b>' + he(k.nama) + '</b></td></tr>';
-  if (!e || !e.ok) return h + '</table></div><p class="note2">Sheet "' + he(k.lbl) + '" belum terbaca atau belum ada di spreadsheet' + (e && e.err ? ' (' + he(e.err) + ')' : '') + '.</p></div>';
+  if (!e || !e.ok) return h + '</table></div><p class="note2">Estimasi ' + he(k.lbl) + ' belum terbaca dari Riwayat Estimasi' + (e && e.err ? ' (' + he(e.err) + ')' : '') + '.</p></div>';
+  if (k.estTrips) {
+    var nomor = Object.keys(k.estTrips).map(Number).sort(function (a, b) { return b - a; });
+    h += '<tr><td colspan="5"><b>Trip</b> <select onchange="pilihTripEst(\'' + k.id + '\', this.value)" style="font:inherit;padding:2px 6px">';
+    nomor.forEach(function (n) { h += '<option value="' + n + '"' + (n === k.estPilih ? ' selected' : '') + '>Trip ' + n + '</option>'; });
+    h += '</select></td></tr>';
+  }
   if (estPeriode(e, k)) h += '<tr><td colspan="5"><b>' + he(estPeriode(e, k)) + '</b></td></tr>';
   h += '<tr class="h"><td>No</td><td>Keterangan</td><td class="n">Qty</td><td class="n">Harga</td><td class="n">Total</td></tr>';
   function ang(v) { return v ? (v < 0 ? '<span class="neg">' + rp(v) + '</span>' : rp(v)) : '<span class="kosong">-</span>'; }
@@ -905,14 +899,67 @@ function renderEst() {
   K.forEach(function (k) { el('es' + k.id).innerHTML = estBoleh(k) ? estHtml(k) : ''; });
   aturKolom('esgrid');
 }
+/* Sumber Estimasi Hasil: tab "Riwayat Estimasi" di spreadsheet Estimasi Hasil, dibaca lewat link terbit (Publish to web, CSV).
+   Satu baris = satu barang (Jenis "Item") atau satu baris ringkasan (Jenis "Ringkasan") untuk satu kapal dan satu trip.
+   Kolom: Kapal, Trip, Tgl Awal, Tgl Akhir, Hari Ke, Jenis, No, Keterangan, Qty, Harga, Total. Semua trip yang ada bisa dipilih. */
+var URL_EST_PUB = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxvJtGpbtWbbKHcQYq0eHCNx7QpnF-w5jMRFQz3hCGzi9iXTRVieKIL24wH7yDYHz0-abMzMuIuBNk/pub';
+var GID_RIWAYAT = '574657511';
+function riwayatCsv() {
+  function ambil(q) {
+    return fetch(URL_EST_PUB + '?' + q + '&t=' + Date.now())
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(csvRows)
+      .then(function (rows) {
+        var h = (rows[0] || []).map(function (x) { return String(x).trim().toLowerCase(); });
+        if (h.indexOf('kapal') < 0 || h.indexOf('trip') < 0 || h.indexOf('jenis') < 0) throw new Error('bukan tab Riwayat Estimasi');
+        return rows;
+      });
+  }
+  return ambil('gid=' + GID_RIWAYAT + '&single=true&output=csv').catch(function () { return ambil('output=csv'); });
+}
+function olahRiwayat(rows) {
+  var h = (rows[0] || []).map(function (x) { return String(x).trim().toLowerCase(); });
+  function c(n) { return h.indexOf(n); }
+  var ic = { kapal: c('kapal'), trip: c('trip'), t1: c('tgl awal'), t2: c('tgl akhir'), hari: c('hari ke'), jenis: c('jenis'),
+    no: c('no'), ket: c('keterangan'), qty: c('qty'), harga: c('harga'), total: c('total') };
+  function normKapal(t) { return String(t || '').replace(/\s+/g, ' ').trim().toUpperCase(); }
+  K.forEach(function (k) {
+    var trips = {}, i;
+    for (i = 1; i < rows.length; i++) {
+      var r = rows[i];
+      if (normKapal(cs(r, ic.kapal)) !== normKapal(k.nama)) continue;
+      var tn = parseInt(cs(r, ic.trip), 10);
+      if (!isFinite(tn)) continue;
+      var e = trips[tn] || (trips[tn] = { ok: true, trip: tn, tgl1: cs(r, ic.t1), tgl2: cs(r, ic.t2), hari: cs(r, ic.hari), rows: [], ringkas: [], jumlah: 0, item: 0 });
+      if (cs(r, ic.jenis).toLowerCase() === 'ringkasan') {
+        e.ringkas.push({ label: cs(r, ic.ket), total: nilai(cs(r, ic.total)) });
+      } else {
+        var t = nilai(cs(r, ic.total));
+        e.jumlah += t;
+        e.rows.push({ no: cs(r, ic.no), ket: cs(r, ic.ket), qty: nilai(cs(r, ic.qty)), harga: nilai(cs(r, ic.harga)), total: t });
+      }
+    }
+    Object.keys(trips).forEach(function (n) { trips[n].item = trips[n].rows.length; });
+    var daftar = Object.keys(trips).map(Number);
+    if (!daftar.length) { k.estTrips = null; k.est = { ok: false, rows: [], err: 'belum ada data ' + k.nama + ' di Riwayat Estimasi' }; return; }
+    k.estTrips = trips;
+    k.estPilih = (k.estPilih && trips[k.estPilih]) ? k.estPilih : Math.max.apply(null, daftar);
+    k.est = trips[k.estPilih];
+  });
+}
+function pilihTripEst(id, v) {
+  var k = kapal(id);
+  if (!k || !k.estTrips || !k.estTrips[v]) return;
+  k.estPilih = +v; k.est = k.estTrips[v];
+  renderEst(); pilihTabEs(tabEs);
+}
 function muatEst() {
   if (!isMaster()) return Promise.resolve();
-  return Promise.all(K.map(function (k) {
-    if (!kapalOk(k.id)) return null;
-    return muatEstKapal(k).catch(function (x) {   /* data lama tetap dipakai bila refresh gagal */
+  return riwayatCsv().then(olahRiwayat).catch(function (x) {   /* data lama tetap dipakai bila refresh gagal */
+    K.forEach(function (k) {
       if (!(k.est && k.est.ok)) k.est = { ok: false, rows: [], err: 'gagal membaca: ' + (x && x.message || x) };
     });
-  })).then(function () { renderEst(); pilihTabEs(tabEs); });
+  }).then(function () { renderEst(); pilihTabEs(tabEs); });
 }
 
 /* ---------- Menu induk "Gaji ABK" ----------
