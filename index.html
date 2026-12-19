@@ -920,23 +920,24 @@ function renderEst() {
   });
   aturKolom('esgrid');
 }
-/* Sumber Estimasi Hasil: tab "Riwayat Estimasi" di spreadsheet Estimasi Hasil, dibaca lewat link terbit (Publish to web, CSV).
+/* Sumber Estimasi Hasil: tab "Riwayat Estimasi" di spreadsheet Estimasi Hasil, dibaca lewat Web App skrip (mengikuti kunci password).
    Satu baris = satu barang (Jenis "Item") atau satu baris ringkasan (Jenis "Ringkasan") untuk satu kapal dan satu trip.
    Kolom: Kapal, Trip, Tgl Awal, Tgl Akhir, Hari Ke, Jenis, No, Keterangan, Qty, Harga, Total. Semua trip yang ada bisa dipilih. */
-var URL_EST_PUB = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxvJtGpbtWbbKHcQYq0eHCNx7QpnF-w5jMRFQz3hCGzi9iXTRVieKIL24wH7yDYHz0-abMzMuIuBNk/pub';
-var GID_RIWAYAT = '574657511';
+var URL_EST_WEB = 'https://script.google.com/macros/s/AKfycby8tGU5hagSR-YtMpQVjKyS0ZdroDg02SWxLooTduwyTT6n5HAjnSbt-wMeM1u_3kRtFw/exec';
+/* Riwayat Estimasi dibaca lewat Web App skrip Estimasi Hasil. Bila kunci password di spreadsheet Estimasi Hasil sedang terkunci,
+   Web App menjawab TERKUNCI dan dashboard tidak bisa membaca (sama seperti Laporan Gaji). */
 function riwayatCsv() {
-  function ambil(q) {
-    return fetch(URL_EST_PUB + '?' + q + '&t=' + Date.now())
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-      .then(csvRows)
-      .then(function (rows) {
-        var h = (rows[0] || []).map(function (x) { return String(x).trim().toLowerCase(); });
-        if (h.indexOf('kapal') < 0 || h.indexOf('trip') < 0 || h.indexOf('jenis') < 0) throw new Error('bukan tab Riwayat Estimasi');
-        return rows;
-      });
-  }
-  return ambil('gid=' + GID_RIWAYAT + '&single=true&output=csv').catch(function () { return ambil('output=csv'); });
+  return fetch(URL_EST_WEB + '?aksi=riwayat&t=' + Date.now())
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function (t) {
+      t = String(t).replace(/^\uFEFF/, '').trim();
+      if (t === 'TERKUNCI') throw new Error('spreadsheet Estimasi Hasil sedang terkunci');
+      if (t === 'KOSONG') throw new Error('tab Riwayat Estimasi masih kosong');
+      var rows = csvRows(t);
+      var h = (rows[0] || []).map(function (x) { return String(x).trim().toLowerCase(); });
+      if (h.indexOf('kapal') < 0 || h.indexOf('trip') < 0 || h.indexOf('jenis') < 0) throw new Error('jawaban skrip bukan data Riwayat Estimasi');
+      return rows;
+    });
 }
 function olahRiwayat(rows) {
   var h = (rows[0] || []).map(function (x) { return String(x).trim().toLowerCase(); });
@@ -971,9 +972,12 @@ function olahRiwayat(rows) {
 function muatEst() {
   if (!isMaster()) return Promise.resolve();
   return riwayatCsv().then(olahRiwayat).catch(function (x) {   /* data lama tetap dipakai bila refresh gagal */
+    var kunci = /terkunci/.test(String(x && x.message || x));   /* terkunci: data yang sudah termuat dihapus dari layar */
     K.forEach(function (k) {
-      if (!(k.est && k.est.ok)) k.est = { ok: false, rows: [], err: 'gagal membaca: ' + (x && x.message || x) };
+      if (kunci) k.estTrips = null;
+      if (kunci || !(k.est && k.est.ok)) k.est = { ok: false, rows: [], err: kunci ? 'spreadsheet Estimasi Hasil sedang terkunci' : 'gagal membaca: ' + (x && x.message || x) };
     });
+    isiPilihanEs();
   }).then(function () { renderEst(); pilihTabEs(tabEs); });
 }
 
