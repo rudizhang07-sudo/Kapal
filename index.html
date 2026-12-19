@@ -90,6 +90,8 @@ table.pj tr.tt td{font-weight:bold;background:#fff9d6;border-top:1px solid var(-
 #esgrid[data-tab=semua] table.pj{font-size:13px}
 #esgrid[data-tab=semua] table.pj td{padding:4px 5px}
 #esgrid[data-tab=semua] .note2{font-size:11.5px}
+#esgrid:not([data-tab=semua]):has(.multi){max-width:1300px}
+#esgrid .tg table.pj{font-size:13px}#esgrid .tg table.pj td{padding:4px 5px}
 @media (max-width:1100px){#esgrid[data-tab=semua]{grid-template-columns:1fr;max-width:960px}}
 #gbgrid[data-tab=semua]{grid-template-columns:repeat(var(--kol,3),minmax(0,1fr));max-width:calc(var(--kol,3) * 587px);column-gap:22px;padding:20px 24px}
 #ctlGb{max-width:1760px;padding-left:24px}
@@ -847,8 +849,11 @@ function warnaEs(l) { return /grand|total|jumlah/i.test(l) ? 'k' : (/\d\s*%/.tes
 function estBoleh(k) { return kapalOk(k.id) && (!!k.tetap || !!(k.est && k.est.ok)); }
 /* Periode Estimasi Hasil: tanggal awal, tanggal akhir, dan Hari ke dibaca apa adanya dari sheet Riwayat Estimasi. */
 function estPeriode(e, k) {
-  var t1 = e.tgl1, t2 = e.tgl2, hr = e.hari;
-  return (t1 || t2 ? t1 + (t2 ? ' - ' + t2 : '') : '') + (hr ? (t1 || t2 ? '  |  ' : '') + 'Hari ke ' + hr : '');
+  var t1 = e.tgl1, t2 = e.tgl2, hr = e.hari, p = [];
+  if (e.trip) p.push('Trip ' + e.trip);
+  if (t1 || t2) p.push(t1 + (t2 ? ' - ' + t2 : ''));
+  if (hr) p.push('Hari ke ' + hr);
+  return p.join(' | ');
 }
 function estHtml(k, e) {
   var h = '<div class="blok"><div class="sc"><table class="pj"><tr><td colspan="5"><b>ESTIMASI HASIL</b></td></tr>' +
@@ -907,8 +912,11 @@ function isiPilihanEs() {
 }
 function renderEst() {
   K.forEach(function (k) {
-    var l = estBoleh(k) ? daftarEs(k) : [];
-    el('es' + k.id).innerHTML = !estBoleh(k) ? '' : (l.length ? l.slice().reverse().map(function (e) { return estHtml(k, e); }).join('') : estHtml(k, k.est));
+    var c = el('es' + k.id), l = estBoleh(k) ? daftarEs(k) : [];
+    /* Sama seperti Laporan Gaji: satu trip = satu kolom; lebih dari satu trip = selebar halaman, trip disusun 2 kolom kiri-kanan (trip lama di kiri). */
+    if (!estBoleh(k)) { c.innerHTML = ''; c.className = ''; return; }
+    if (l.length > 1) { c.className = 'multi'; c.innerHTML = '<div class="tg">' + l.map(function (e) { return estHtml(k, e); }).join('') + '</div>'; }
+    else { c.className = 'tg1'; c.innerHTML = estHtml(k, l[0] || k.est); }
   });
   aturKolom('esgrid');
 }
