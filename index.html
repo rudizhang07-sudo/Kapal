@@ -850,17 +850,10 @@ function estPeriode(e, k) {
   var t1 = e.tgl1, t2 = e.tgl2, hr = e.hari;
   return (t1 || t2 ? t1 + (t2 ? ' - ' + t2 : '') : '') + (hr ? (t1 || t2 ? '  |  ' : '') + 'Hari ke ' + hr : '');
 }
-function estHtml(k) {
-  var e = k.est;
+function estHtml(k, e) {
   var h = '<div class="blok"><div class="sc"><table class="pj"><tr><td colspan="5"><b>ESTIMASI HASIL</b></td></tr>' +
     '<tr><td colspan="5"><b>' + he(k.nama) + '</b></td></tr>';
   if (!e || !e.ok) return h + '</table></div><p class="note2">Estimasi ' + he(k.lbl) + ' belum terbaca dari Riwayat Estimasi' + (e && e.err ? ' (' + he(e.err) + ')' : '') + '.</p></div>';
-  if (k.estTrips) {
-    var nomor = Object.keys(k.estTrips).map(Number).sort(function (a, b) { return b - a; });
-    h += '<tr><td colspan="5"><b>Trip</b> <select onchange="pilihTripEst(\'' + k.id + '\', this.value)" style="font:inherit;padding:2px 6px">';
-    nomor.forEach(function (n) { h += '<option value="' + n + '"' + (n === k.estPilih ? ' selected' : '') + '>Trip ' + n + '</option>'; });
-    h += '</select></td></tr>';
-  }
   if (estPeriode(e, k)) h += '<tr><td colspan="5"><b>' + he(estPeriode(e, k)) + '</b></td></tr>';
   h += '<tr class="h"><td>No</td><td>Keterangan</td><td class="n">Qty</td><td class="n">Harga</td><td class="n">Total</td></tr>';
   function ang(v) { return v ? (v < 0 ? '<span class="neg">' + rp(v) + '</span>' : rp(v)) : '<span class="kosong">-</span>'; }
@@ -886,6 +879,7 @@ function pilihTabEs(t) {
   el('esgrid').setAttribute('data-tab', t);
   K.forEach(function (k) {
     el('es' + k.id).hidden = !(estBoleh(k) && (t === 'semua' || t === k.id));
+    el('wen' + k.id).hidden = el('es' + k.id).hidden;
   });
   [].forEach.call(document.querySelectorAll('#tabsEs button'), function (b) {
     var d = b.getAttribute('data-e'), k = kapal(d), hide = false;
@@ -895,8 +889,27 @@ function pilihTabEs(t) {
   });
   aturKolom('esgrid');
 }
+function estNama(k) { return k.estTrips ? Object.keys(k.estTrips).map(Number).sort(function (a, b) { return a - b; }).map(function (n) { return 'Trip ' + n; }) : []; }
+/* Trip yang dipilih (dari - sampai) untuk satu kapal; bila belum memilih, otomatis trip terbaru saja. */
+function daftarEs(k) {
+  if (!k.estTrips) return [];
+  var lo = angka(el('en' + k.id).value), hi = angka(el('xen' + k.id).value);
+  if (lo > hi) { var t = lo; lo = hi; hi = t; }
+  return estNama(k).filter(function (n) { var v = angka(n); return v >= lo && v <= hi; }).map(function (n) { return k.estTrips[angka(n)]; });
+}
+function isiPilihanEs() {
+  K.forEach(function (k) {
+    var s1 = el('en' + k.id), s2 = el('xen' + k.id), names = estNama(k), cur, cur2;
+    if (k.estAuto === false) { cur = s1.value; cur2 = s2.value; }
+    else { cur = cur2 = names[names.length - 1]; }
+    isiRange(s1, s2, k, names, cur, cur2, false);
+  });
+}
 function renderEst() {
-  K.forEach(function (k) { el('es' + k.id).innerHTML = estBoleh(k) ? estHtml(k) : ''; });
+  K.forEach(function (k) {
+    var l = estBoleh(k) ? daftarEs(k) : [];
+    el('es' + k.id).innerHTML = !estBoleh(k) ? '' : (l.length ? l.slice().reverse().map(function (e) { return estHtml(k, e); }).join('') : estHtml(k, k.est));
+  });
   aturKolom('esgrid');
 }
 /* Sumber Estimasi Hasil: tab "Riwayat Estimasi" di spreadsheet Estimasi Hasil, dibaca lewat link terbit (Publish to web, CSV).
@@ -943,15 +956,9 @@ function olahRiwayat(rows) {
     var daftar = Object.keys(trips).map(Number);
     if (!daftar.length) { k.estTrips = null; k.est = { ok: false, rows: [], err: 'belum ada data ' + k.nama + ' di Riwayat Estimasi' }; return; }
     k.estTrips = trips;
-    k.estPilih = (k.estPilih && trips[k.estPilih]) ? k.estPilih : Math.max.apply(null, daftar);
-    k.est = trips[k.estPilih];
+    k.est = trips[Math.max.apply(null, daftar)];
   });
-}
-function pilihTripEst(id, v) {
-  var k = kapal(id);
-  if (!k || !k.estTrips || !k.estTrips[v]) return;
-  k.estPilih = +v; k.est = k.estTrips[v];
-  renderEst(); pilihTabEs(tabEs);
+  isiPilihanEs();
 }
 function muatEst() {
   if (!isMaster()) return Promise.resolve();
@@ -1241,6 +1248,10 @@ function bangunDom() {
     d = document.createElement('div'); d.id = 'pj' + id; el('pjgrid').appendChild(d);
     d = document.createElement('div'); d.id = 'pb' + id; el('pbgrid').appendChild(d);
     d = document.createElement('div'); d.id = 'es' + id; el('esgrid').appendChild(d);
+    d = document.createElement('div'); d.className = 'rg'; d.id = 'wen' + id;
+    d.innerHTML = '<label>' + he(k.lbl) + ': dari trip<select id="en' + id + '"></select></label><label>sampai trip<select id="xen' + id + '"></select></label>';
+    el('ctlEs').insertBefore(d, el('pdfEs'));
+    pasangRentang(el('en' + id), el('xen' + id), function () { k.estAuto = false; renderEst(); });
     d = document.createElement('div'); d.id = 'gb' + id; el('gbgrid').appendChild(d);
     d = document.createElement('div'); d.id = 'sk' + id; el('skgrid').appendChild(d);
     d = document.createElement('div'); d.className = 'rg'; d.id = 'wkn' + id;
@@ -1891,8 +1902,10 @@ function eksporEs() {
   var hal = [];
   K.forEach(function (k) {
     if (!estBoleh(k) || (tabEs !== 'semua' && tabEs !== k.id) || !k.est || !k.est.ok) return;
-    var per = 26, n = Math.max(1, Math.ceil(k.est.rows.length / per));
-    for (var i = 0; i < n; i++) hal.push({ es: true, k: k, e: k.est, rows: k.est.rows.slice(i * per, (i + 1) * per), last: i === n - 1, no: i + 1, hal: n });
+    daftarEs(k).forEach(function (e) {
+      var per = 26, n = Math.max(1, Math.ceil(e.rows.length / per));
+      for (var i = 0; i < n; i++) hal.push({ es: true, k: k, e: e, rows: e.rows.slice(i * per, (i + 1) * per), last: i === n - 1, no: i + 1, hal: n });
+    });
   });
   if (!hal.length) return;
   unduh('EstimasiHasil' + (tabEs === 'semua' ? '' : '_' + kapal(tabEs).nama.replace(/\s+/g, '_')) + '.pdf', hal);
@@ -2181,15 +2194,15 @@ function xPjb(k) {
   rows.push(R(['', 'Total (' + b.rows.length + ' ABK)', '', b.tot.total, b.tot.bayar, b.tot.sisa], 't'));
   return { nama: k.lbl, rows: rows };
 }
-function xEs(k) {
-  var e = k.est, rows = xlsJudul('ESTIMASI HASIL', k, estPeriode(e, k) || '');
+function xEs(k, e, nm) {
+  var rows = xlsJudul('ESTIMASI HASIL', k, estPeriode(e, k) || '');
   rows.push(R(['No', 'Keterangan', 'Qty', 'Harga', 'Total'], 'h'));
   e.rows.forEach(function (r) {
     rows.push([/^\d+$/.test(r.no) ? Number(r.no) : r.no, r.ket, r.qty ? { v: r.qty, s: 'q' } : '', r.harga, r.total]);
   });
   if (e.ringkas.length) e.ringkas.forEach(function (r) { rows.push(R(['', r.label, '', '', r.total], warnaEs(r.label) === 'k' ? 't' : 'b')); });
   else rows.push(R(['', 'Total Estimasi Hasil', '', '', e.jumlah], 't'));
-  return { nama: k.lbl, rows: rows };
+  return { nama: nm || k.lbl, rows: rows };
 }
 function eksporXlsGaji() {
   if (!isMaster() || !bolehExport) return;
@@ -2467,7 +2480,8 @@ function eksporXlsEs() {
   var sh = [];
   K.forEach(function (k) {
     if (!estBoleh(k) || (tabEs !== 'semua' && tabEs !== k.id) || !k.est || !k.est.ok) return;
-    sh.push(xEs(k));
+    var l = daftarEs(k);
+    l.forEach(function (e) { sh.push(xEs(k, e, l.length > 1 ? k.lbl + ' T' + e.trip : k.lbl)); });
   });
   if (sh.length) xlsUnduh('EstimasiHasil' + (tabEs === 'semua' ? '' : '_' + kapal(tabEs).nama.replace(/\s+/g, '_')), sh);
 }
