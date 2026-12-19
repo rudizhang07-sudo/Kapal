@@ -792,7 +792,7 @@ function nilai(v) {
   var n = parseFloat(t);
   return isFinite(n) ? n : 0;
 }
-function qtyTxt(q) { return q ? String(Math.round(q * 100) / 100).replace('.', ',') : '-'; }
+function qtyTxt(q) { if (!q) return '-'; var p = String(Math.round(q * 100) / 100).split('.'); return dots(p[0]) + (p[1] ? ',' + p[1] : ''); }   /* 1445 -> 1.445 ; 12.5 -> 12,5 */
 function cs(r, i) { return i >= 0 && r && r[i] != null ? String(r[i]).trim() : ''; }
 function adaHuruf(t) { return /[A-Za-z]/.test(t); }
 /* Baris ringkasan = Keterangan, Qty, Harga kosong, kolom Total terisi, dan kolom A kosong atau berisi teks (bukan nomor item). */
@@ -845,15 +845,29 @@ function muatEstKapal(k) {
 }
 function warnaEs(l) { return /grand|total|jumlah/i.test(l) ? 'k' : (/\d\s*%/.test(l) ? 'h' : 'b'); }
 function estBoleh(k) { return kapalOk(k.id) && (!!k.tetap || !!(k.est && k.est.ok)); }
-function estPeriode(e) {
-  return (e.tgl1 || e.tgl2 ? e.tgl1 + (e.tgl2 ? ' - ' + e.tgl2 : '') : '') + (e.hari ? (e.tgl1 || e.tgl2 ? '  |  ' : '') + 'Hari ke ' + e.hari : '');
+/* Periode Estimasi Hasil: bila tanggal akhir di sheet Estimasi melewati tanggal pulang trip yang sama di Laporan Gaji ABK
+   (trip dengan tanggal berangkat sama), tanggal akhir dibatasi ke tanggal pulang itu dan "Hari ke" dihitung ulang. */
+function estPeriode(e, k) {
+  var t1 = e.tgl1, t2 = e.tgl2, hr = e.hari;
+  var s1 = gbTglAngka(t1), a2 = gbTglAngka(t2);
+  if (k && k.gb && k.gb.ok && s1 != null && a2 != null) {
+    var g = null;
+    (k.gb.grup || []).forEach(function (x) { if (x.tgl2 && gbTglAngka(x.tgl1) === s1) g = x; });
+    var b2 = g ? gbTglAngka(g.tgl2) : null;
+    if (b2 != null && a2 > b2) {
+      var d = new Date(b2);
+      t2 = ('0' + d.getUTCDate()).slice(-2) + '/' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '/' + d.getUTCFullYear();
+      if (hr) hr = String(Math.round((b2 - s1) / 864e5) + 1);
+    }
+  }
+  return (t1 || t2 ? t1 + (t2 ? ' - ' + t2 : '') : '') + (hr ? (t1 || t2 ? '  |  ' : '') + 'Hari ke ' + hr : '');
 }
 function estHtml(k) {
   var e = k.est;
   var h = '<div class="blok"><div class="sc"><table class="pj"><tr><td colspan="5"><b>ESTIMASI HASIL</b></td></tr>' +
     '<tr><td colspan="5"><b>' + he(k.nama) + '</b></td></tr>';
   if (!e || !e.ok) return h + '</table></div><p class="note2">Sheet "' + he(k.lbl) + '" belum terbaca atau belum ada di spreadsheet' + (e && e.err ? ' (' + he(e.err) + ')' : '') + '.</p></div>';
-  if (estPeriode(e)) h += '<tr><td colspan="5"><b>' + he(estPeriode(e)) + '</b></td></tr>';
+  if (estPeriode(e, k)) h += '<tr><td colspan="5"><b>' + he(estPeriode(e, k)) + '</b></td></tr>';
   h += '<tr class="h"><td>No</td><td>Keterangan</td><td class="n">Qty</td><td class="n">Harga</td><td class="n">Total</td></tr>';
   function ang(v) { return v ? (v < 0 ? '<span class="neg">' + rp(v) + '</span>' : rp(v)) : '<span class="kosong">-</span>'; }
   var z = 0;
@@ -982,7 +996,7 @@ function muatGb() {
     }));
   }).catch(function (x) {
     K.forEach(function (k) { if (!(k.gb && k.gb.ok)) k.gb = { ok: false, grup: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
-  }).then(function () { isiPilihanGb(); renderGb(); pilihTabGb(tabGb); });
+  }).then(function () { isiPilihanGb(); renderGb(); pilihTabGb(tabGb); renderEst(); });
 }
 function gbBoleh(k) { return kapalOk(k.id) && !!(k.gb && k.gb.ok); }
 /* ABK = hanya baris yang punya Hari. Baris tanpa Hari (tekong, tambahan toke) bukan hitungan ABK. */
@@ -1809,7 +1823,7 @@ function halamanEs(h) {
   }
   teks('ESTIMASI HASIL', 40, 1, 13); y -= 21;
   teks(k.nama, 40, 1, 13); y -= 21;
-  teks(estPeriode(e), 40, 0, 10.5); y -= 24;
+  teks(estPeriode(e, k), 40, 0, 10.5); y -= 24;
   kol(['No', 'Keterangan', 'Qty', 'Harga', 'Total'], 'h');
   h.rows.forEach(function (r) { kol([r.no, r.ket, qtyTxt(r.qty), r.harga ? rp(r.harga) : '-', r.total ? rp(r.total) : '-'], ''); });
   if (h.last) {
@@ -2121,7 +2135,7 @@ function xPjb(k) {
   return { nama: k.lbl, rows: rows };
 }
 function xEs(k) {
-  var e = k.est, rows = xlsJudul('ESTIMASI HASIL', k, estPeriode(e) || '');
+  var e = k.est, rows = xlsJudul('ESTIMASI HASIL', k, estPeriode(e, k) || '');
   rows.push(R(['No', 'Keterangan', 'Qty', 'Harga', 'Total'], 'h'));
   e.rows.forEach(function (r) {
     rows.push([/^\d+$/.test(r.no) ? Number(r.no) : r.no, r.ket, r.qty ? { v: r.qty, s: 'q' } : '', r.harga, r.total]);
