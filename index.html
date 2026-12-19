@@ -858,6 +858,7 @@ function estPeriode(e, k) {
 function estHtml(k, e) {
   var h = '<div class="blok"><div class="sc"><table class="pj"><tr><td colspan="5"><b>ESTIMASI HASIL</b></td></tr>' +
     '<tr><td colspan="5"><b>' + he(k.nama) + '</b></td></tr>';
+  if (e && !e.ok && /terkunci/.test(e.err || '')) return h + '</table></div></div>';   /* terkunci: tanpa tulisan apa pun */
   if (!e || !e.ok) return h + '</table></div><p class="note2">Estimasi ' + he(k.lbl) + ' belum terbaca dari Riwayat Estimasi' + (e && e.err ? ' (' + he(e.err) + ')' : '') + '.</p></div>';
   if (estPeriode(e, k)) h += '<tr><td colspan="5"><b>' + he(estPeriode(e, k)) + '</b></td></tr>';
   h += '<tr class="h"><td>No</td><td>Keterangan</td><td class="n">Qty</td><td class="n">Harga</td><td class="n">Total</td></tr>';
