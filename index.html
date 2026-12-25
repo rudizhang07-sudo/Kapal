@@ -966,7 +966,7 @@ var URL_EST_WEB = 'https://script.google.com/macros/s/AKfycby8tGU5hagSR-YtMpQVjK
 /* Riwayat Estimasi dibaca lewat Web App skrip Estimasi Hasil. Bila kunci password di spreadsheet Estimasi Hasil sedang terkunci,
    Web App menjawab TERKUNCI dan dashboard tidak bisa membaca (sama seperti Laporan Gaji). */
 /* Link publish spreadsheet kedua (Estimasi Hasil). Diutamakan, supaya tetap tampil saat spreadsheet terkunci. */
-var LINK_PUB_EST = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxvJtGpbtWbbKHcQYq0eHCNx7QpnF-w5jMRFQz3hCGzi9iXTRVieKIL24wH7yDYHz0-abMzMuIuBNk/pub?output=csv';
+var LINK_PUB_EST = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxvJtGpbtWbbKHcQYq0eHCNx7QpnF-w5jMRFQz3hCGzi9iXTRVieKIL24wH7yDYHz0-abMzMuIuBNk/pub?gid=574657511&single=true&output=csv';
 function riwayatCsv() {
   var web = function () { return riwayatDari(URL_EST_WEB + '?aksi=riwayat&t=' + Date.now()); };
   if (!LINK_PUB_EST) return web();
