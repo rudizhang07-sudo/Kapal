@@ -290,6 +290,44 @@ var URL_PINJ = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID +
 var URL_HEAD = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID +
   '/gviz/tq?tqx=out:json&sheet=Data&headers=0&range=A1:AZ2';
 
+/* ---------- Link "Publikasikan ke web" (format CSV), satu link per sheet ----------
+   Tempel link di antara tanda kutip. Selama masih kosong, sheet itu dibaca dengan cara lama. */
+var LINK_PUB = {
+  'Data': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=601826182&single=true&output=csv',
+  'Pinjaman ABK': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=962880247&single=true&output=csv',
+  'Perhitungan Gaji': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=1285617029&single=true&output=csv',
+  'Belanja': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=1916682958&single=true&output=csv',
+  'Gaji ABK': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=1752134008&single=true&output=csv',
+  'Saldo Kas': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=674157947&single=true&output=csv'
+};
+function kolIdx(h) { var n = 0, i; for (i = 0; i < h.length; i++) n = n * 26 + h.charCodeAt(i) - 64; return n - 1; }
+/* CSV publish memuat seluruh sheet dan angkanya berformat, jadi rentang dipotong di sini dan angka diubah kembali. */
+function selPub(t) {
+  var s = String(t).trim(), kurung = /^\(.*\)$/.test(s), x = kurung ? s.slice(1, -1).trim() : s;
+  if (!x) return null;
+  if (!/^-?\s*(Rp\.?)?\s*-?\d[\d.,]*$/i.test(x)) return { v: t };
+  var n = nilai(x);
+  return { v: kurung ? -n : n };
+}
+function ambil(url) {
+  var sheet = decodeURIComponent((url.match(/[?&]sheet=([^&]*)/) || [])[1] || '');
+  var pub = LINK_PUB[sheet];
+  if (!pub) return fetch(url);
+  var m = url.match(/[?&]range=([A-Z]+)(\d+):([A-Z]+)(\d+)/), json = url.indexOf('out:json') >= 0;
+  return fetch(pub + (pub.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    if (!r.ok) return r;
+    return r.text().then(function (txt) {
+      if (/^\s*</.test(txt)) throw new Error('link publish ' + sheet + ' bukan CSV');
+      var a = kolIdx(m[1]), b = kolIdx(m[3]) + 1;
+      var rows = csvRows(txt).slice(+m[2] - 1, +m[4]).map(function (x) { return x.slice(a, b); });
+      var out = json
+        ? 'setResponse(' + JSON.stringify({ status: 'ok', table: { rows: rows.map(function (x) { return { c: x.map(selPub) }; }) } }) + ');'
+        : rows.map(function (x) { return x.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+      return new Response(out);
+    });
+  });
+}
+
 // Kolom di sheet Data (mulai 0 = kolom A)
 var K = [
   { id: 'a', nama: 'KM BINTANG LAUT', lbl: 'KM Bintang Laut', tetap: true, pj: 10, pinj: {}, def: 'TRIP 76',
@@ -781,7 +819,7 @@ var tabEs = 'semua';
    beberapa permintaan kecil yang tiap kolomnya seragam: A2 (judul kapal), A3:E3 (tanggal + Hari Ke),
    A4:E300 (tabel), lalu label baris ringkasan dari kolom A (bila labelnya ikut kosong di tabel). */
 function gvizEst(k, range) {
-  return fetch('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&headers=0&sheet=' +
+  return ambil('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&headers=0&sheet=' +
     encodeURIComponent(k.lbl) + '&range=' + range + '&t=' + Date.now())
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(csvRows);
@@ -997,7 +1035,7 @@ function gbTgl(t) {
   return m ? m[1] + ' ' + (GB_BLN[m[2].toLowerCase()] || m[2]) + ' ' + m[3] : t;
 }
 function gvizGb(range) {
-  return fetch('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&headers=0&sheet=' +
+  return ambil('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&headers=0&sheet=' +
     encodeURIComponent('Gaji ABK') + '&range=' + range + '&t=' + Date.now())
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(csvRows);
@@ -1678,11 +1716,11 @@ function muat() {
   muatGb();    /* tab Gaji ABK dibaca terpisah juga */
   muatSk();    /* tab Saldo Kas dibaca terpisah juga */
   Promise.all([
-    fetch(URL_DATA + '&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }),
-    fetch(URL_TIER + '&t=' + Date.now()).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }),
-    fetch(URL_BELANJA + '&t=' + Date.now()).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }),
-    fetch(URL_HEAD + '&t=' + Date.now()).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }),
-    fetch(URL_PINJ + '&t=' + Date.now()).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; })
+    ambil(URL_DATA + '&t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }),
+    ambil(URL_TIER + '&t=' + Date.now()).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }),
+    ambil(URL_BELANJA + '&t=' + Date.now()).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }),
+    ambil(URL_HEAD + '&t=' + Date.now()).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; }),
+    ambil(URL_PINJ + '&t=' + Date.now()).then(function (r) { return r.ok ? r.text() : null; }).catch(function () { return null; })
   ])
     .then(function (hs) {
       var j = bacaGviz(hs[0]);
@@ -2309,7 +2347,7 @@ function xGb(k) {
    Saldo TIDAK dibaca dari kolom Saldo: dashboard menghitung ulang = Saldo Awal + Debit - Kredit, berurutan sesuai baris sheet. */
 var tabSk = 'semua', SK_KOL = ['no', 'nama', 'keterangan', 'trip', 'debit', 'kredit', 'saldo'];
 function gvizSk(range) {
-  return fetch('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&headers=0&sheet=' +
+  return ambil('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&headers=0&sheet=' +
     encodeURIComponent('Saldo Kas') + '&range=' + range + '&t=' + Date.now())
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(csvRows);
