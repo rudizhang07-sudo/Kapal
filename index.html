@@ -487,7 +487,10 @@ function isiRange(sd, ss, k, names, cur, cur2, kunci) {
 function isiPilihan() {
   K.forEach(function (k) {
     var s = el('s' + k.id), s2 = el('xs' + k.id);
-    var cur = s.value || k.def, cur2 = s2.value || cur, names = namaTrip(k), kunci = !isMaster();
+    var names = namaTrip(k), kunci = !isMaster(), cur, cur2;
+    /* Bawaan: trip sebelumnya s/d trip terbaru. Setelah pengguna memilih sendiri, pilihannya dipertahankan. */
+    if (k.gajiAuto === false) { cur = s.value; cur2 = s2.value; }
+    else { cur2 = names[names.length - 1]; cur = names[names.length - 2] || cur2; }
     if (kunci) { cur = cur2 = tripBuka(k); names = names.filter(function (t) { return t === cur; }); }
     isiRange(s, s2, k, names, cur, cur2, kunci);
   });
@@ -1324,7 +1327,7 @@ function bangunDom() {
     d.innerHTML = '<label>' + he(k.lbl) + ': dari trip<select id="pn' + id + '"></select></label><label>sampai trip<select id="xpn' + id + '"></select></label>';
     el('ctlPj').insertBefore(d, el('pdfPj'));
     pasangRentang(el('pn' + id), el('xpn' + id), function () { k.pjAuto = false; renderPinj(); });
-    pasangRentang(el('s' + id), el('xs' + id), render);
+    pasangRentang(el('s' + id), el('xs' + id), function () { k.gajiAuto = false; render(); });
     pasangRentang(el('l' + id), el('xl' + id), renderLR);
     d = document.createElement('button'); d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('data-t', id); d.textContent = k.lbl;
     el('tabsGaji').appendChild(d);
