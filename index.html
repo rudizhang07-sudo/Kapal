@@ -965,8 +965,16 @@ function renderEst() {
 var URL_EST_WEB = 'https://script.google.com/macros/s/AKfycby8tGU5hagSR-YtMpQVjKyS0ZdroDg02SWxLooTduwyTT6n5HAjnSbt-wMeM1u_3kRtFw/exec';
 /* Riwayat Estimasi dibaca lewat Web App skrip Estimasi Hasil. Bila kunci password di spreadsheet Estimasi Hasil sedang terkunci,
    Web App menjawab TERKUNCI dan dashboard tidak bisa membaca (sama seperti Laporan Gaji). */
+/* Link publish spreadsheet kedua (Estimasi Hasil). Cadangan bila Web App tidak bisa dihubungi; tidak dipakai saat terkunci. */
+var LINK_PUB_EST = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxvJtGpbtWbbKHcQYq0eHCNx7QpnF-w5jMRFQz3hCGzi9iXTRVieKIL24wH7yDYHz0-abMzMuIuBNk/pub?output=csv';
 function riwayatCsv() {
-  return fetch(URL_EST_WEB + '?aksi=riwayat&t=' + Date.now())
+  return riwayatDari(URL_EST_WEB + '?aksi=riwayat&t=' + Date.now()).catch(function (x) {
+    if (!LINK_PUB_EST || /terkunci/.test(String(x && x.message || x))) throw x;
+    return riwayatDari(LINK_PUB_EST + '&t=' + Date.now()).catch(function () { throw x; });
+  });
+}
+function riwayatDari(url) {
+  return fetch(url)
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
     .then(function (t) {
       t = String(t).replace(/^\uFEFF/, '').trim();
