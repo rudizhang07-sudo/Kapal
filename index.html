@@ -290,16 +290,9 @@ var URL_PINJ = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID +
 var URL_HEAD = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID +
   '/gviz/tq?tqx=out:json&sheet=Data&headers=0&range=A1:AZ2';
 
-/* ---------- Link "Publikasikan ke web" (format CSV), satu link per sheet ----------
-   Tempel link di antara tanda kutip. Selama masih kosong, sheet itu dibaca dengan cara lama. */
-var LINK_PUB = {
-  'Data': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=601826182&single=true&output=csv',
-  'Pinjaman ABK': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=962880247&single=true&output=csv',
-  'Perhitungan Gaji': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=1285617029&single=true&output=csv',
-  'Belanja': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=1916682958&single=true&output=csv',
-  'Gaji ABK': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=1752134008&single=true&output=csv',
-  'Saldo Kas': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQcUZDHCYwv2wjvxuAzrX7fxXkyUK9V2dyvnqkCbiWdgViFB3za3e5vE4pBALiMPAsm1tJc81NEdHgE/pub?gid=674157947&single=true&output=csv'
-};
+/* ---------- Web App Laporan Gaji (file WebGaji.gs): menjawab TERKUNCI bila spreadsheet terkunci ----------
+   Tempel URL berakhiran /exec di antara tanda kutip. */
+var URL_GAJI_WEB = 'https://script.google.com/macros/s/AKfycbw2DSZke5ffjehP26DarwF-9ZKde_QGX0G2Gydl4hwFhelZnQXfFHJ8hz3bAwtQ1TfC/exec';
 function kolIdx(h) { var n = 0, i; for (i = 0; i < h.length; i++) n = n * 26 + h.charCodeAt(i) - 64; return n - 1; }
 /* CSV publish memuat seluruh sheet dan angkanya berformat, jadi rentang dipotong di sini dan angka diubah kembali. */
 function selPub(t) {
@@ -311,13 +304,13 @@ function selPub(t) {
 }
 function ambil(url) {
   var sheet = decodeURIComponent((url.match(/[?&]sheet=([^&]*)/) || [])[1] || '');
-  var pub = LINK_PUB[sheet];
-  if (!pub) return fetch(url);
+  if (!URL_GAJI_WEB) return Promise.reject(new Error('URL_GAJI_WEB belum diisi'));
   var m = url.match(/[?&]range=([A-Z]+)(\d+):([A-Z]+)(\d+)/), json = url.indexOf('out:json') >= 0;
-  return fetch(pub + (pub.indexOf('?') < 0 ? '?' : '&') + 't=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+  return fetch(URL_GAJI_WEB + '?sheet=' + encodeURIComponent(sheet) + '&t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
     if (!r.ok) return r;
     return r.text().then(function (txt) {
-      if (/^\s*</.test(txt)) throw new Error('link publish ' + sheet + ' bukan CSV');
+      if (txt.trim() === 'TERKUNCI') throw new Error('spreadsheet Laporan Gaji sedang terkunci');
+      if (/^\s*</.test(txt)) throw new Error('jawaban Web App ' + sheet + ' bukan data');
       var a = kolIdx(m[1]), b = kolIdx(m[3]) + 1;
       var rows = csvRows(txt).slice(+m[2] - 1, +m[4]).map(function (x) { return x.slice(a, b); });
       var out = json
@@ -332,22 +325,11 @@ function ambil(url) {
 var K = [
   { id: 'a', nama: 'KM BINTANG LAUT', lbl: 'KM Bintang Laut', tetap: true, pj: 10, pinj: {}, def: 'TRIP 76',
     c: { ket: 10, trip: 11, nom: 12, ut: 13, di: 14 },
-    // data tersimpan 20 November 2026 (dipakai bila spreadsheet tidak bisa dibaca)
-    items: ['Ikan Basah', 'Ikan Asin'],
-    belanja: { 'TRIP 75': 33717000, 'TRIP 76': 23748500 },
-    trips: {
-      'TRIP 75': { nom: [10568000, 36672800], utang: 129760, diambil: 3100000 },
-      'TRIP 76': { nom: [19369800, 33206850], utang: 0, diambil: 3950000 },
-      'TRIP 77': { nom: [11764500, 0], utang: 0, diambil: 2000000 }
+    items: ['Ikan Basah', 'Ikan Asin'], belanja: {}, trips: {
     } },
   { id: 'b', nama: 'KM SERBA JAYA', lbl: 'KM Serba Jaya', tetap: true, pj: 0, pinj: {}, def: 'TRIP 14',
     c: { ket: 2, trip: 3, nom: 4, ut: 5, di: 6 },
-    items: ['Ikan Basah', 'Ikan Basah Toke', 'Ikan Asin'],
-    belanja: { 'TRIP 13': 29811500 },
-    trips: {
-      'TRIP 13': { nom: [3996250, 0, 9502500], utang: 335075, diambil: 1780000 },
-      'TRIP 14': { nom: [15856850, 712500, 28545400], utang: 765200, diambil: 1680000 },
-      'TRIP 15': { nom: [9994200, 435000, 0], utang: 0, diambil: 1430000 }
+    items: ['Ikan Basah', 'Ikan Basah Toke', 'Ikan Asin'], belanja: {}, trips: {
     } },
   /* KM Damai: tabel di sheet Data mulai kolom S (Keterangan); posisi disesuaikan otomatis bila judulnya ketemu di tempat lain.
      Tidak tampil selama datanya kosong. */
@@ -608,8 +590,10 @@ function lrRekap(k, ds) {
 }
 function isiPilihanLR() {
   K.forEach(function (k) {
-    var s = el('l' + k.id), s2 = el('xl' + k.id), cur = s.value || k.def, cur2 = s2.value || cur;
-    isiRange(s, s2, k, namaTrip(k), cur, cur2, false);
+    var s = el('l' + k.id), s2 = el('xl' + k.id), names = namaTrip(k), cur, cur2;
+    if (k.lrAuto === false) { cur = s.value; cur2 = s2.value; }
+    else { cur2 = names[names.length - 1]; cur = names[names.length - 2] || cur2; }
+    isiRange(s, s2, k, names, cur, cur2, false);
   });
 }
 function daftarLR(k) { return tripRange(k, el('l' + k.id).value, el('xl' + k.id).value); }
@@ -968,13 +952,7 @@ function renderEst() {
 var URL_EST_WEB = 'https://script.google.com/macros/s/AKfycby8tGU5hagSR-YtMpQVjKyS0ZdroDg02SWxLooTduwyTT6n5HAjnSbt-wMeM1u_3kRtFw/exec';
 /* Riwayat Estimasi dibaca lewat Web App skrip Estimasi Hasil. Bila kunci password di spreadsheet Estimasi Hasil sedang terkunci,
    Web App menjawab TERKUNCI dan dashboard tidak bisa membaca (sama seperti Laporan Gaji). */
-/* Link publish spreadsheet kedua (Estimasi Hasil). Diutamakan, supaya tetap tampil saat spreadsheet terkunci. */
-var LINK_PUB_EST = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxvJtGpbtWbbKHcQYq0eHCNx7QpnF-w5jMRFQz3hCGzi9iXTRVieKIL24wH7yDYHz0-abMzMuIuBNk/pub?gid=574657511&single=true&output=csv';
-function riwayatCsv() {
-  var web = function () { return riwayatDari(URL_EST_WEB + '?aksi=riwayat&t=' + Date.now()); };
-  if (!LINK_PUB_EST) return web();
-  return riwayatDari(LINK_PUB_EST + '&t=' + Date.now()).catch(web);
-}
+function riwayatCsv() { return riwayatDari(URL_EST_WEB + '?aksi=riwayat&t=' + Date.now()); }
 function riwayatDari(url) {
   return fetch(url)
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
@@ -1107,10 +1085,10 @@ function muatGb() {
       var b = gbRentang(head, k);
       if (!b) { k.gb = { ok: false, grup: [], err: 'blok "' + k.nama + '" tidak ditemukan di sheet Gaji ABK' }; return null; }
       return gvizGb(xlsKol(b.s) + '4:' + xlsKol(b.s + b.w - 1) + '300').then(function (tab) { olahGb(k, b, tab); })
-        .catch(function (x) { if (!(k.gb && k.gb.ok)) k.gb = { ok: false, grup: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
+        .catch(function (x) { if (/terkunci/.test(String(x && x.message || x)) || !(k.gb && k.gb.ok)) k.gb = { ok: false, grup: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
     }));
   }).catch(function (x) {
-    K.forEach(function (k) { if (!(k.gb && k.gb.ok)) k.gb = { ok: false, grup: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
+    K.forEach(function (k) { if (/terkunci/.test(String(x && x.message || x)) || !(k.gb && k.gb.ok)) k.gb = { ok: false, grup: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
   }).then(function () { isiPilihanGb(); renderGb(); pilihTabGb(tabGb); renderEst(); });
 }
 function gbBoleh(k) { return kapalOk(k.id) && !!(k.gb && k.gb.ok); }
@@ -1328,7 +1306,7 @@ function bangunDom() {
     el('ctlPj').insertBefore(d, el('pdfPj'));
     pasangRentang(el('pn' + id), el('xpn' + id), function () { k.pjAuto = false; renderPinj(); });
     pasangRentang(el('s' + id), el('xs' + id), function () { k.gajiAuto = false; render(); });
-    pasangRentang(el('l' + id), el('xl' + id), renderLR);
+    pasangRentang(el('l' + id), el('xl' + id), function () { k.lrAuto = false; renderLR(); });
     d = document.createElement('button'); d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('data-t', id); d.textContent = k.lbl;
     el('tabsGaji').appendChild(d);
     d = document.createElement('button'); d.type = 'button'; d.setAttribute('role', 'tab'); d.setAttribute('data-l', id); d.textContent = k.lbl;
@@ -1745,7 +1723,12 @@ function muat() {
       pilihTab(tab); pilihTabLR(tabLR); pilihTabRk(tabRk); pilihTabPj(tabPj); pilihTabPb(tabPb); pilihTabGb(tabGb);
       setStatus(true);
     })
-    .catch(function () { setStatus(false, 'Offline · menampilkan data tersimpan 20 November 2026'); });
+    .catch(function (x) {
+      if (!/terkunci/.test(String(x && x.message || x))) { setStatus(false, 'Offline · data tidak bisa dibaca'); return; }
+      K.forEach(function (k) { k.trips = {}; k.belanja = {}; k.pinj = {}; k.gb = null; k.sk = null; });
+      isiPilihan(); render(); isiPilihanLR(); renderLR(); isiPilihanRk(); renderRekap(); isiPilihanPj(); renderPinj(); renderPjb(); isiPilihanGb(); renderGb(); isiPilihanSk(); renderSk();
+      setStatus(false, 'Spreadsheet sedang terkunci');
+    });
 }
 
 /* ---------- Export PDF langsung (tanpa dialog cetak) ---------- */
@@ -2401,10 +2384,10 @@ function muatSk() {
       var b = skRentang(head, k);
       if (!b) { k.sk = { ok: false, rows: [], trips: [], err: 'blok "' + k.nama + '" atau kolom Debit/Kredit tidak ditemukan di sheet Saldo Kas' }; return null; }
       return gvizSk(xlsKol(b.s) + '3:' + xlsKol(b.s + b.w - 1) + '1000').then(function (tab) { olahSk(k, b, tab); })
-        .catch(function (x) { if (!(k.sk && k.sk.ok)) k.sk = { ok: false, rows: [], trips: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
+        .catch(function (x) { if (/terkunci/.test(String(x && x.message || x)) || !(k.sk && k.sk.ok)) k.sk = { ok: false, rows: [], trips: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
     }));
   }).catch(function (x) {
-    K.forEach(function (k) { if (!(k.sk && k.sk.ok)) k.sk = { ok: false, rows: [], trips: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
+    K.forEach(function (k) { if (/terkunci/.test(String(x && x.message || x)) || !(k.sk && k.sk.ok)) k.sk = { ok: false, rows: [], trips: [], err: 'gagal membaca: ' + (x && x.message || x) }; });
   }).then(function () { isiPilihanSk(); renderSk(); pilihTabSk(tabSk); });
 }
 function skDaftar(k) { return rangeDari(k.sk.trips, el('kn' + k.id).value, el('xkn' + k.id).value); }
@@ -2413,7 +2396,7 @@ function isiPilihanSk() {
   K.forEach(function (k) {
     var s0 = el('kn' + k.id), s2 = el('xkn' + k.id), names = (k.sk && k.sk.trips) || [], cur, cur2;
     if (k.skAuto === false) { cur = s0.value; cur2 = s2.value; }
-    else { cur = cur2 = names[names.length - 1]; }
+    else { cur2 = names[names.length - 1]; cur = names[names.length - 2] || cur2; }
     isiRange(s0, s2, k, names, cur, cur2, false);
   });
 }
