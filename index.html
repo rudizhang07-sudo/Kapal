@@ -1482,8 +1482,26 @@ function sha256Hex(t) {
 }
 function kunciUser(n) { return n.trim().replace(/\s+/g, ' ').toLowerCase(); }
 function hashSandiUser(n, p) { return sha256Hex('pp|' + kunciUser(n) + '|' + p); }
-/* GET JSONP ke skrip user. Balasan null bila skrip tidak terjangkau. */
+/* Panggil skrip user TANPA cookie (credentials omit) supaya akun Google yang login di HP tidak mengacaukan alamat skrip.
+   Cadangan JSONP hanya untuk aksi baca (login, cek, list) agar aksi admin tidak terkirim dua kali. Balasan null bila skrip tidak terjangkau. */
 function apiUser(params, ms) {
+  if (!URL_USER) return Promise.resolve(null);
+  var q = [], k;
+  for (k in params) q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k]));
+  var url = URL_USER + (URL_USER.indexOf('?') < 0 ? '?' : '&') + q.join('&'), t;
+  var batas = new Promise(function (_, no) { t = setTimeout(function () { no(new Error('tidak ada respon')); }, ms || 20000); });
+  return Promise.race([fetch(url, { credentials: 'omit', redirect: 'follow', cache: 'no-store' }).then(function (r) { return r.text(); }), batas])
+    .then(function (teks) {
+      var d = JSON.parse(teks);
+      if (!d || typeof d.ok === 'undefined') throw new Error('balasan bukan data');
+      clearTimeout(t); return d;
+    })
+    .catch(function () {
+      clearTimeout(t);
+      return /^(login|cek|list)$/.test(params.action) ? apiUserJsonp(params, ms) : null;
+    });
+}
+function apiUserJsonp(params, ms) {
   return new Promise(function (ok) {
     if (!URL_USER) { ok(null); return; }
     var cb = '_ucb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6), selesai = false, sc = document.createElement('script'), t, q = [], k;
